@@ -1,7 +1,5 @@
-import { redirect } from '@sveltejs/kit';
+import { redirectToLanding } from '#lib/api/session.js';
 
-export async function load({ parent }) {
-    const data = await parent();
-
-    return redirect(302, `/dashboard/${data.systemOrganization.id}/home`);
+export async function load({ fetch }) {
+    await redirectToLanding(fetch);
 }

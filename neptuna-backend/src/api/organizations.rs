@@ -122,9 +122,10 @@ pub mod post {
     }
 
     #[utoipa::path(
-        get,
+        post,
         path = "/api/organizations",
         operation_id = "organizationsCreate",
+        request_body = OrganizationCreateRequest,
         responses(
             (status = OK, body = Organization),
             (status = BAD_REQUEST, body = ApiResponseError),
@@ -155,9 +156,10 @@ pub mod post {
     }
 
     #[utoipa::path(
-        get,
+        post,
         path = "/api/organizations/{organization_id}",
         operation_id = "organizationsUpdate",
+        request_body = OrganizationUpdateRequest,
         params(
             ("organization_id" = String, description = "The organization ID"),
         ),
