@@ -1,0 +1,38 @@
+name: "Lint & Format"
+
+on:
+    push:
+        branches:
+            - main
+
+env:
+  TURBO_TELEMETRY_DISABLED: "1"
+
+concurrency: 
+    group: lint-format-${{ github.ref }}
+    cancel-in-progress: true
+
+jobs:
+    lint:
+        runs-on: ubuntu-latest
+        steps:
+            - name: "Checkout"
+              uses: actions/checkout@v7
+
+            - name: 'Setup Node.js & Rust'
+              uses: ./tools/neptuna-actions/setup
+
+            - name: 'Run lint'
+              run: pnpm lint
+    format:
+        runs-on: ubuntu-latest
+        steps:
+            - name: "Checkout"
+              uses: actions/checkout@v7
+
+            - name: 'Setup Node.js & Rust'
+              uses: ./tools/neptuna-actions/setup
+
+            - name: 'Run format'
+              run: pnpm format
+

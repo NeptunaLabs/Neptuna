@@ -15,8 +15,11 @@
       "with": ["openapi:watch"]
     },
     "openapi": {
-      "cache": false,
-      "persistent": true
+      "cache": false
+    },
+    "@neptuna/frontend#openapi": {
+      "dependsOn": ["@neptuna/backend#openapi"],
+      "cache": false
     },
     "openapi:watch": {
       "cache": false,

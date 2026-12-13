@@ -1,0 +1,27 @@
+name: "Setup Node.js & Rust"
+description: "Setup Node.js with pnpm and Rust with rustfmt and clippy."
+runs:
+  using: "composite"
+  steps:
+    - uses: pnpm/setup@v3
+      name: "Setup Node.js & pnpm"
+      with:
+        runtime: node@24
+        cache: true
+        install: false
+
+    - uses: dtolnay/rust-toolchain@stable
+      name: "Setup Rust"
+      with:
+        components: rustfmt, clippy
+
+    - uses: Swatinem/rust-cache@v2
+      name: Cache Rust dependencies and builds
+
+    - name: Install dependencies
+      run: pnpm install
+      shell: bash
+
+    - name: Generate OpenAPI
+      run: pnpm openapi
+      shell: bash

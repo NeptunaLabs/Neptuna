@@ -4,6 +4,7 @@ packages:
   - "neptuna-frontend"
   - "neptuna-backend"
   - "crates/*"
+  - "tools/*"
 
 allowBuilds:
   esbuild: true

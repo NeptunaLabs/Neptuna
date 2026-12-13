@@ -22,6 +22,7 @@
     "lint:fix": "pnpm run biome:lint:fix && pnpm run cargo:clippy:fix",
     "format": "pnpm run biome:format && pnpm run cargo:fmt",
     "format:fix": "pnpm run biome:format:fix && pnpm run cargo:fmt:fix",
+    "openapi": "turbo run openapi",
     "sherif": "sherif",
     "sherif:fix": "sherif --fix"
   },
