@@ -1,0 +1,68 @@
+[package]
+name = "neptuna-backend"
+version = "0.0.0"
+edition = "2024"
+
+[dependencies]
+# internal
+neptuna-core = { path = "../crates/neptuna-core" }
+neptuna-db = { path = "../crates/neptuna-db" }
+neptuna-shared = { path = "../crates/neptuna-shared" }
+neptuna-utils = { path = "../crates/neptuna-utils" }
+
+# async
+tokio = { version = "1.54.1", features = ["full"] }
+
+# db
+toasty = { version = "0.11.0", features = ["postgresql", "jiff"] }
+
+# http
+axum = "0.8.9"
+axum-extra = { version = "0.12.6", features = ["cookie"] }
+utoipa-axum = "0.3.0"
+tower = { version = "0.5.3", features = ["full"] }
+tower-http = { version = "0.7.1", features = ["full"] }
+
+# openapi
+utoipa = { version = "6.0.0", features = ["axum_extras"] }
+utoipa-scalar = { version = "0.4.0", features = ["axum"] }
+
+# error
+thiserror = "2.0.21"
+anyhow = "1.0.105"
+
+# env
+dotenvy = "0.15.7"
+
+# serde
+serde = "1.0.229"
+serde_json = "1.0.154"
+
+# tracing
+tracing = "0.1.44"
+tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
+
+# validation
+validator = { version = "0.21.0", features = ["derive"] }
+
+# crypto
+data-encoding = "2.11.1"
+
+# time
+time = "0.3.55"
+
+# frontend embedding
+rust-embed = { version = "8.14.0", optional = true }
+mime_guess = { version = "2.0.5", optional = true }
+
+[features]
+default = []
+embedded-frontend = ["dep:rust-embed", "dep:mime_guess"]
+
+[[bin]]
+name = "neptuna"
+path = "src/bin/neptuna.rs"
+
+[[bin]]
+name = "openapi"
+path = "src/bin/openapi.rs"

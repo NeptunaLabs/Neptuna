@@ -1,0 +1,17 @@
+[package]
+name = "neptuna-utils"
+version = "0.0.0"
+edition = "2024"
+
+[lib]
+name = "neptuna_utils"
+path = "src/lib.rs"
+
+[dependencies]
+# crypto
+data-encoding = "2.11.1"
+rand = "0.10.4"
+
+# db
+toasty = { version = "0.11.0", features = ["postgresql", "jiff", "serde"] }
+tokio-postgres = "0.7"

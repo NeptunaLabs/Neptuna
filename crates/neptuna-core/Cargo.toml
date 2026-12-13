@@ -1,0 +1,38 @@
+[package]
+name = "neptuna-core"
+version = "0.0.0"
+edition = "2024"
+
+[lib]
+name = "neptuna_core"
+path = "src/lib.rs"
+
+[dependencies]
+# internal
+neptuna-db = { path = "../neptuna-db" }
+neptuna-shared = { path = "../neptuna-shared" }
+neptuna-utils = { path = "../neptuna-utils" }
+
+# http
+axum = "0.8.9"
+axum-extra = { version = "0.12.6", features = ["cookie"] }
+
+# db
+toasty = { version = "0.11.0", features = ["postgresql", "jiff"] }
+
+# async
+tokio = { version = "1.54.1", features = ["full"] }
+
+# error
+thiserror = "2.0.21"
+
+# crypto
+argon2 = "0.6.0"
+data-encoding = "2.11.1"
+constant_time_eq = "0.6.2"
+sha2 = "0.11.3"
+rand = "0.10.4"
+
+# time
+jiff = "0.2.23"
+time = "0.3.55"

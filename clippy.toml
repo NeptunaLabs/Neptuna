@@ -1,0 +1,2 @@
+# i have no idea why this doenst work but okay im just gonna pretend it does and dont care about that warn messages in lint
+allow-private-module-inception = true

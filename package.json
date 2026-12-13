@@ -1,0 +1,35 @@
+{
+  "name": "Neptuna",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": {
+    "build": "turbo run build",
+    "dev": "dotenv -- turbo run dev",
+    "db:snapshot": "dotenv -- pnpm run --filter @neptuna/db cli migration snapshot",
+    "db:generate": "dotenv -- pnpm run --filter @neptuna/db cli migration generate",
+    "db:apply": "dotenv -- pnpm run --filter @neptuna/db cli migration apply",
+    "db:reset": "dotenv -- pnpm run --filter @neptuna/db cli migration reset",
+    "biome:lint": "biome lint",
+    "biome:lint:fix": "biome lint --fix",
+    "biome:format": "biome format",
+    "biome:format:fix": "biome format --fix",
+    "cargo:fmt": "cargo fmt --check",
+    "cargo:fmt:fix": "cargo fmt",
+    "cargo:clippy": "cargo clippy",
+    "cargo:clippy:fix": "cargo clippy --fix --allow-dirty",
+    "cargo:test": "dotenv -- cargo test -p neptuna-core",
+    "lint": "pnpm run biome:lint && pnpm run cargo:clippy",
+    "lint:fix": "pnpm run biome:lint:fix && pnpm run cargo:clippy:fix",
+    "format": "pnpm run biome:format && pnpm run cargo:fmt",
+    "format:fix": "pnpm run biome:format:fix && pnpm run cargo:fmt:fix",
+    "sherif": "sherif",
+    "sherif:fix": "sherif --fix"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.11",
+    "dotenv-cli": "^11.1.0",
+    "sherif": "^1.13.0",
+    "turbo": "^2.11.13"
+  },
+  "packageManager": "pnpm@12.29.0"
+}

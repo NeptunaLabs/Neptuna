@@ -1,0 +1,26 @@
+[package]
+name = "neptuna-shared"
+version = "0.0.0"
+edition = "2024"
+
+[lib]
+name = "neptuna_shared"
+path = "src/lib.rs"
+
+[dependencies]
+# timestamp
+jiff = "0.2.23"
+
+# openapi
+utoipa = "6.0.0"
+
+# serde
+serde = "1.0.229"
+serde_json = "1.0.154"
+
+# http
+reqwest = "0.13.5"
+
+# enums
+strum = "0.28.0"
+strum_macros = "0.28.0"

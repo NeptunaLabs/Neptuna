@@ -1,0 +1,12 @@
+engineStrict: true
+
+packages:
+  - "neptuna-frontend"
+  - "neptuna-backend"
+  - "crates/*"
+
+allowBuilds:
+  esbuild: true
+
+cargo:
+  enabled: true

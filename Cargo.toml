@@ -1,0 +1,9 @@
+[workspace]
+resolver = "3"
+members = [
+    "neptuna-backend",
+    "crates/neptuna-db",
+    "crates/neptuna-core",
+    "crates/neptuna-shared",
+    "crates/neptuna-utils"
+]

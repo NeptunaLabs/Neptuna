@@ -1,0 +1,22 @@
+services:
+  db:
+    image: postgres:latest
+    restart: unless-stopped
+    ports:
+      - "5432:5432"
+    volumes:
+      - type: tmpfs
+        target: /dev/shm
+        tmpfs:
+          size: 134217728
+      - pg_data:/var/lib/postgresql
+    environment:
+      - POSTGRES_DB=neptuna
+      - POSTGRES_USER=neptuna
+      - POSTGRES_PASSWORD=neptuna
+
+volumes:
+  pg_data:
+
+networks:
+  neptuna:

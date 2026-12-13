@@ -1,0 +1,8 @@
+{
+  "name": "@neptuna/db",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": {
+    "cli": "cargo run --bin cli"
+  }
+}

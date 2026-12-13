@@ -1,0 +1,26 @@
+node_modules
+.pnpm
+
+# Env
+.env
+.env.*
+!.env.example
+!.env.test
+
+# Vite
+vite.config.js.timestamp-*
+vite.config.ts.timestamp-*
+
+# sveltekit
+.svelte-kit
+build
+
+# cargo
+target
+
+# turbo
+.turbo
+
+# openapi generated
+neptuna-frontend/src/lib/api/openapi.json
+neptuna-frontend/src/lib/api/generated

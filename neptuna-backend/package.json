@@ -1,0 +1,10 @@
+{
+  "name": "@neptuna/backend",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": {
+    "build": "cargo build --release --bin neptuna --features embedded-frontend",
+    "dev": "watchexec --workdir .. --watch crates --watch neptuna-backend/src --ignore '**/target/**' --debounce 5s --restart -- 'cargo run --bin neptuna'",
+    "openapi": "cargo run --bin openapi"
+  }
+}

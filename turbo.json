@@ -1,0 +1,27 @@
+{
+  "$schema": "https://turborepo.dev/schema.json",
+  "ui": "tui",
+  "tasks": {
+    "build": {
+      "outputs": ["build/**", "target/**"]
+    },
+    "@neptuna/backend#build": {
+      "dependsOn": ["@neptuna/frontend#build"],
+      "cache": false
+    },
+    "dev": {
+      "cache": false,
+      "persistent": true,
+      "with": ["openapi:watch"]
+    },
+    "openapi": {
+      "cache": false,
+      "persistent": true
+    },
+    "openapi:watch": {
+      "cache": false,
+      "persistent": true
+    }
+  },
+  "globalEnv": ["APP_ENV", "DATABASE_URL"]
+}
