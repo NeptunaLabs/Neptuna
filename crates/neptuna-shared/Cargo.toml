@@ -9,7 +9,7 @@ path = "src/lib.rs"
 
 [dependencies]
 # timestamp
-jiff = "0.2.23"
+jiff = "1.0.0"
 
 # openapi
 utoipa = "6.0.0"
