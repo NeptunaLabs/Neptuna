@@ -69,7 +69,7 @@ const roles = createRolesGetAll(() => ({
 			<div class="flex justify-between items-center">
 				<InputGroup.Root class="lg:w-1/3 w-full">
 					<InputGroup.Input
-						placeholder="Search users..."
+						placeholder="Search roles..."
 						bind:value={search}
 						maxlength={20}
 					/>
