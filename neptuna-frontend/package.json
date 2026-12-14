@@ -29,6 +29,7 @@
     "@types/node": "^24",
     "bits-ui": "^2.22.0",
     "cn": "^0.5.2",
+    "date-fns": "^4.4.0",
     "layerchart": "^2.14.0",
     "mode-watcher": "^1.1.0",
     "orval": "^8.51.0",

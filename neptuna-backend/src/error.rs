@@ -29,6 +29,12 @@ pub enum AppError {
     #[error("{0}")]
     UnsupportedMediaType(String),
 
+    #[error("{0}")]
+    Conflict(String),
+
+    #[error("{0}")]
+    Internal(String),
+
     #[error("Timestamp is out of range")]
     TimestampOutOfRange(#[from] ComponentRange),
 
@@ -128,9 +134,10 @@ impl ErrorResponse for AppError {
             AppError::NotFound(_) => StatusCode::NOT_FOUND,
             AppError::BadRequest(_) => StatusCode::BAD_REQUEST,
             AppError::Forbidden(_) => StatusCode::FORBIDDEN,
+            AppError::Conflict(_) => StatusCode::CONFLICT,
             AppError::UnsupportedMediaType(_) => StatusCode::UNSUPPORTED_MEDIA_TYPE,
             AppError::Validation(_) => StatusCode::UNPROCESSABLE_ENTITY,
-            AppError::TimestampOutOfRange(_) | AppError::Database(_) => {
+            AppError::TimestampOutOfRange(_) | AppError::Database(_) | AppError::Internal(_) => {
                 StatusCode::INTERNAL_SERVER_ERROR
             }
             AppError::Auth(error) => error.status(),
@@ -143,9 +150,12 @@ impl ErrorResponse for AppError {
             AppError::NotFound(_) => "NOT_FOUND",
             AppError::BadRequest(_) => "BAD_REQUEST",
             AppError::Forbidden(_) => "FORBIDDEN",
+            AppError::Conflict(_) => "CONFLICT",
             AppError::UnsupportedMediaType(_) => "UNSUPPORTED_MEDIA_TYPE",
             AppError::Validation(_) => "VALIDATION_ERROR",
-            AppError::TimestampOutOfRange(_) | AppError::Database(_) => "INTERNAL_SERVER_ERROR",
+            AppError::TimestampOutOfRange(_) | AppError::Database(_) | AppError::Internal(_) => {
+                "INTERNAL_SERVER_ERROR"
+            }
             AppError::Auth(error) => error.code(),
             AppError::Organizations(error) => error.code(),
         }
@@ -156,9 +166,10 @@ impl ErrorResponse for AppError {
             AppError::BadRequest(message)
             | AppError::UnsupportedMediaType(message)
             | AppError::NotFound(message)
-            | AppError::Forbidden(message) => message.clone(),
+            | AppError::Forbidden(message)
+            | AppError::Conflict(message) => message.clone(),
             AppError::Validation(_) => "Validation failed".to_string(),
-            AppError::TimestampOutOfRange(_) | AppError::Database(_) => {
+            AppError::TimestampOutOfRange(_) | AppError::Database(_) | AppError::Internal(_) => {
                 "Internal server error".to_string()
             }
             AppError::Auth(error) => error.message(),

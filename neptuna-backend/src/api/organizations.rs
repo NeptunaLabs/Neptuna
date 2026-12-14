@@ -11,7 +11,7 @@ pub fn router() -> OpenApiRouter<AppState> {
         .route(
             "/organizations/{organization_id}",
             get_route(get::get_by_id)
-                .post(post::update)
+                .patch(patch::update)
                 .delete(delete::delete),
         )
         .route("/organizations/system", get_route(get::get_system))
@@ -121,7 +121,7 @@ pub mod post {
     use crate::{
         api::organizations::ORGANIZATIONS_TAG,
         error::AppError,
-        extractors::{auth::ProtectedAuthSession, input::Input, path::Path},
+        extractors::{auth::ProtectedAuthSession, input::Input},
         state::AppState,
     };
 
@@ -158,6 +158,22 @@ pub mod post {
 
         Ok(Json(Organization::from(organization)))
     }
+}
+
+pub mod patch {
+    use axum::{Json, extract::State, response::IntoResponse};
+    use neptuna_api::{error::ApiResponseError, organization::Organization};
+    use neptuna_shared::permission::Permission;
+    use serde::Deserialize;
+    use utoipa::ToSchema;
+    use validator::Validate;
+
+    use crate::{
+        api::organizations::ORGANIZATIONS_TAG,
+        error::AppError,
+        extractors::{auth::ProtectedAuthSession, input::Input, path::Path},
+        state::AppState,
+    };
 
     #[derive(Deserialize, ToSchema, Validate)]
     pub struct OrganizationUpdateRequest {

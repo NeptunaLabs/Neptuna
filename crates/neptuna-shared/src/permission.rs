@@ -25,6 +25,24 @@ pub enum Permission {
     OrganizationsUpdate,
     #[serde(rename = "organizations:delete")]
     OrganizationsDelete,
+
+    #[serde(rename = "roles:read")]
+    RolesRead,
+    #[serde(rename = "roles:create")]
+    RolesCreate,
+    #[serde(rename = "roles:update")]
+    RolesUpdate,
+    #[serde(rename = "roles:delete")]
+    RolesDelete,
+
+    #[serde(rename = "users:read")]
+    UsersRead,
+    #[serde(rename = "users:create")]
+    UsersCreate,
+    #[serde(rename = "users:update")]
+    UsersUpdate,
+    #[serde(rename = "users:delete")]
+    UsersDelete,
 }
 
 impl Permission {
@@ -34,6 +52,16 @@ impl Permission {
             | Permission::OrganizationsCreate
             | Permission::OrganizationsUpdate
             | Permission::OrganizationsDelete => "Organizations",
+
+            Permission::RolesRead
+            | Permission::RolesCreate
+            | Permission::RolesUpdate
+            | Permission::RolesDelete => "Access control",
+
+            Permission::UsersRead
+            | Permission::UsersCreate
+            | Permission::UsersUpdate
+            | Permission::UsersDelete => "Users",
         }
     }
 
@@ -43,6 +71,16 @@ impl Permission {
             Permission::OrganizationsCreate => "Create organizations",
             Permission::OrganizationsUpdate => "Update organizations",
             Permission::OrganizationsDelete => "Delete organizations",
+
+            Permission::RolesRead => "View roles",
+            Permission::RolesCreate => "Create roles",
+            Permission::RolesUpdate => "Update roles",
+            Permission::RolesDelete => "Delete roles",
+
+            Permission::UsersRead => "View users",
+            Permission::UsersCreate => "Create users",
+            Permission::UsersUpdate => "Update users",
+            Permission::UsersDelete => "Delete users",
         }
     }
 }

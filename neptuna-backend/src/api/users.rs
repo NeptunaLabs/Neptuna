@@ -1,0 +1,322 @@
+use axum::routing::get as get_route;
+use utoipa_axum::router::OpenApiRouter;
+
+use crate::state::AppState;
+
+pub const USERS_TAG: &str = "users";
+
+pub fn router() -> OpenApiRouter<AppState> {
+    OpenApiRouter::new()
+        .route("/users", get_route(get::get_all).post(post::create))
+        .route(
+            "/users/{id}",
+            get_route(get::get_by_id)
+                .patch(patch::update)
+                .delete(delete::delete),
+        )
+}
+
+pub mod get {
+    use axum::{Json, extract::State, response::IntoResponse};
+    use neptuna_api::{error::ApiResponseError, searchparams::SearchParams, user::User};
+    use neptuna_shared::permission::Permission;
+    use serde::Serialize;
+    use utoipa::ToSchema;
+
+    use crate::{
+        api::users::USERS_TAG,
+        error::AppError,
+        extractors::{auth::ProtectedAuthSession, path::Path, query::Query},
+        state::AppState,
+    };
+
+    #[derive(ToSchema, Serialize)]
+    pub struct UserList {
+        pub users: Vec<User>,
+        pub total: u64,
+    }
+
+    #[utoipa::path(
+        get,
+        path = "/api/users",
+        operation_id = "usersGetAll",
+        params(
+            SearchParams,
+        ),
+        responses(
+            (status = OK, body = UserList),
+            (status = FORBIDDEN, body = ApiResponseError),
+            (status = UNAUTHORIZED, body = ApiResponseError),
+        ),
+        tag = USERS_TAG,
+    )]
+    pub async fn get_all(
+        State(state): State<AppState>,
+        session: ProtectedAuthSession,
+        Query(params): Query<SearchParams>,
+    ) -> Result<impl IntoResponse, AppError> {
+        session.require(Permission::UsersRead)?;
+
+        let users = state.auth.users.paginate(&params).await?;
+
+        let total = state.auth.users.count().await?;
+
+        Ok(Json(UserList {
+            users: users.into_iter().map(User::from).collect::<Vec<_>>(),
+            total,
+        }))
+    }
+
+    #[utoipa::path(
+        get,
+        path = "/api/users/{user_id}",
+        operation_id = "usersGetById",
+        params(
+            ("user_id" = String, description = "The user ID"),
+        ),
+        responses(
+            (status = OK, body = User),
+            (status = FORBIDDEN, body = ApiResponseError),
+            (status = UNAUTHORIZED, body = ApiResponseError),
+            (status = NOT_FOUND, body = ApiResponseError),
+        ),
+        tag = USERS_TAG,
+    )]
+    pub async fn get_by_id(
+        State(state): State<AppState>,
+        session: ProtectedAuthSession,
+        Path(user_id): Path<String>,
+    ) -> Result<impl IntoResponse, AppError> {
+        session.require(Permission::UsersRead)?;
+
+        let user = state
+            .auth
+            .users
+            .get_by_id(&user_id)
+            .await?
+            .ok_or(AppError::not_found("User", user_id))?;
+
+        Ok(Json(User::from(user)))
+    }
+}
+
+pub mod post {
+    use axum::{Json, extract::State, response::IntoResponse};
+    use neptuna_api::{error::ApiResponseError, user::User};
+    use neptuna_shared::permission::Permission;
+    use neptuna_utils::random::generate_random_secure_bytes;
+    use serde::Deserialize;
+    use utoipa::ToSchema;
+    use validator::Validate;
+
+    use crate::{
+        api::users::USERS_TAG,
+        error::AppError,
+        extractors::{auth::ProtectedAuthSession, input::Input},
+        state::AppState,
+    };
+
+    #[derive(ToSchema, Deserialize, Validate)]
+    #[serde(rename_all = "camelCase")]
+    pub struct UserCreateRequest {
+        #[validate(length(min = 1, max = 20, message = "Username is required"))]
+        #[schema(min_length = 1, max_length = 20)]
+        pub username: String,
+
+        #[validate(email(message = "Invalid email address"))]
+        #[schema(format = "email")]
+        pub email: String,
+
+        pub role_id: String,
+
+        #[validate(length(
+            min = 8,
+            max = 128,
+            message = "Password must be at least 8 characters long"
+        ))]
+        #[schema(min_length = 8, max_length = 128)]
+        pub password: String,
+    }
+
+    #[utoipa::path(
+        post,
+        path = "/api/users",
+        operation_id = "usersCreate",
+        request_body = UserCreateRequest,
+        responses(
+            (status = OK, body = User),
+            (status = BAD_REQUEST, body = ApiResponseError),
+            (status = UNAUTHORIZED, body = ApiResponseError),
+            (status = FORBIDDEN, body = ApiResponseError),
+            (status = UNSUPPORTED_MEDIA_TYPE, body = ApiResponseError),
+            (status = UNPROCESSABLE_ENTITY, body = ApiResponseError),
+        ),
+        tag = USERS_TAG,
+    )]
+    pub async fn create(
+        State(state): State<AppState>,
+        session: ProtectedAuthSession,
+        Input(input): Input<UserCreateRequest>,
+    ) -> Result<impl IntoResponse, AppError> {
+        session.require(Permission::UsersCreate)?;
+
+        let password_salt = generate_random_secure_bytes(32);
+        let password_hash = state
+            .auth
+            .passwords
+            .hash_password(input.password.as_bytes(), &password_salt)
+            .await?;
+
+        let role = state
+            .auth
+            .roles
+            .get_by_id(&input.role_id)
+            .await?
+            .ok_or(AppError::not_found("Role", input.role_id))?;
+
+        let user = state
+            .auth
+            .users
+            .create(
+                input.email,
+                input.username,
+                role.id,
+                password_hash,
+                password_salt,
+            )
+            .await?;
+
+        Ok(Json(User::from(user)))
+    }
+}
+
+pub mod patch {
+    use axum::{Json, extract::State, response::IntoResponse};
+    use neptuna_api::{error::ApiResponseError, user::User};
+    use neptuna_shared::permission::Permission;
+    use neptuna_utils::random::generate_random_secure_bytes;
+    use serde::Deserialize;
+    use utoipa::ToSchema;
+    use validator::Validate;
+
+    use crate::{
+        api::users::USERS_TAG,
+        error::AppError,
+        extractors::{auth::ProtectedAuthSession, input::Input, path::Path},
+        state::AppState,
+    };
+
+    #[derive(Deserialize, Validate, ToSchema)]
+    #[serde(rename_all = "camelCase")]
+    pub struct UserUpdateRequest {
+        #[validate(length(max = 20, message = "Username must be 20 characters or fewer."))]
+        #[schema(max_length = 20)]
+        pub username: Option<String>,
+
+        #[validate(email(message = "Invalid email address"))]
+        #[schema(format = "email")]
+        pub email: Option<String>,
+
+        pub role_id: Option<String>,
+
+        #[validate(length(max = 128, message = "Password must be at least 8 characters long"))]
+        #[schema(max_length = 128)]
+        pub password: Option<String>,
+    }
+
+    #[utoipa::path(
+        patch,
+        path = "/api/users/{user_id}",
+        operation_id = "usersUpdate",
+        request_body = UserUpdateRequest,
+        params(
+            ("user_id" = String, description = "The user ID")
+        ),
+        responses(
+            (status = OK, body = User),
+            (status = BAD_REQUEST, body = ApiResponseError),
+            (status = UNAUTHORIZED, body = ApiResponseError),
+            (status = FORBIDDEN, body = ApiResponseError),
+            (status = UNSUPPORTED_MEDIA_TYPE, body = ApiResponseError),
+            (status = UNPROCESSABLE_ENTITY, body = ApiResponseError),
+        ),
+        tag = USERS_TAG,
+    )]
+    pub async fn update(
+        State(state): State<AppState>,
+        session: ProtectedAuthSession,
+        Path(user_id): Path<String>,
+        Input(input): Input<UserUpdateRequest>,
+    ) -> Result<impl IntoResponse, AppError> {
+        session.require(Permission::UsersUpdate)?;
+
+        let password_hash_salt = if let Some(password) = input.password {
+            let password_salt = generate_random_secure_bytes(32);
+            let password_hash = state
+                .auth
+                .passwords
+                .hash_password(password.as_bytes(), &password_salt)
+                .await?;
+
+            Some((password_hash, password_salt))
+        } else {
+            None
+        };
+
+        let user = state
+            .auth
+            .users
+            .update(
+                &user_id,
+                input.username,
+                input.email,
+                input.role_id,
+                password_hash_salt,
+            )
+            .await?;
+
+        state.auth.sessions.invalidate_all(&user.id).await?;
+
+        Ok(Json(User::from(user)))
+    }
+}
+
+pub mod delete {
+    use axum::{extract::State, http::StatusCode, response::IntoResponse};
+    use neptuna_api::error::ApiResponseError;
+    use neptuna_shared::permission::Permission;
+
+    use crate::{
+        api::users::USERS_TAG,
+        error::AppError,
+        extractors::{auth::ProtectedAuthSession, path::Path},
+        state::AppState,
+    };
+
+    #[utoipa::path(
+        delete,
+        path = "/api/users/{user_id}",
+        operation_id = "usersDelete",
+        params(
+            ("user_id" = String, description = "The user ID"),
+        ),
+        responses(
+            (status = NO_CONTENT),
+            (status = FORBIDDEN, body = ApiResponseError),
+            (status = UNAUTHORIZED, body = ApiResponseError),
+            (status = NOT_FOUND, body = ApiResponseError),
+        ),
+        tag = USERS_TAG,
+    )]
+    pub async fn delete(
+        State(state): State<AppState>,
+        session: ProtectedAuthSession,
+        Path(user_id): Path<String>,
+    ) -> Result<impl IntoResponse, AppError> {
+        session.require(Permission::UsersDelete)?;
+
+        state.auth.users.delete(&user_id).await?;
+
+        Ok(StatusCode::NO_CONTENT)
+    }
+}

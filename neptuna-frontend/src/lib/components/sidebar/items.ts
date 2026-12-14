@@ -1,4 +1,6 @@
 import HomeIcon from '@lucide/svelte/icons/home';
+import KeyRoundIcon from '@lucide/svelte/icons/key-round';
+import UserIcon from '@lucide/svelte/icons/user-round';
 
 export const sidebarItems = [
     {
@@ -8,6 +10,21 @@ export const sidebarItems = [
                 icon: HomeIcon,
                 label: 'Home',
                 href: '/dashboard/home',
+            },
+        ],
+    },
+    {
+        label: 'Administration',
+        items: [
+            {
+                icon: UserIcon,
+                label: 'Users',
+                href: '/dashboard/users',
+            },
+            {
+                icon: KeyRoundIcon,
+                label: 'Access Control',
+                href: '/dashboard/access-control',
             },
         ],
     },

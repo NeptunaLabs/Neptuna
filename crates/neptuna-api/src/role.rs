@@ -6,6 +6,7 @@ use serde::Serialize;
 use utoipa::ToSchema;
 
 #[derive(Serialize, ToSchema, Clone)]
+#[serde(rename_all = "camelCase")]
 pub struct Role {
     pub id: String,
     pub name: String,

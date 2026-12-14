@@ -86,4 +86,12 @@ impl Sessions {
 
         Ok(())
     }
+
+    pub async fn invalidate_all(&self, user_id: &str) -> Result<(), AuthError> {
+        Session::filter_by_user_id(user_id)
+            .delete()
+            .exec(&mut self.db.clone())
+            .await
+            .map_err(AuthError::Database)
+    }
 }
