@@ -59,7 +59,7 @@ pub mod get {
         tag = AUTH_TAG
     )]
     pub async fn me(session: ProtectedAuthSession) -> Result<impl IntoResponse, AppError> {
-        Ok(Json(User::from(session.user)))
+        Ok(Json(session.user))
     }
 }
 
