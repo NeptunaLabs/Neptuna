@@ -1,5 +1,6 @@
 use axum::http::StatusCode;
 use neptuna_api::error::ErrorResponse;
+use neptuna_shared::permission::Permission;
 use thiserror::Error;
 
 #[derive(Debug, Error)]
@@ -15,6 +16,9 @@ pub enum AuthError {
 
     #[error("Session expired")]
     SessionExpired,
+
+    #[error("Missing permission {0:?}")]
+    MissingPermission(Permission),
 
     #[error("{0}")]
     Database(#[from] toasty::Error),
@@ -39,6 +43,7 @@ impl ErrorResponse for AuthError {
             AuthError::InvalidSession
             | AuthError::SessionExpired
             | AuthError::InvalidCredentials => StatusCode::UNAUTHORIZED,
+            AuthError::MissingPermission(_) => StatusCode::FORBIDDEN,
             AuthError::Argon2(_)
             | AuthError::Database(_)
             | AuthError::PermitAcquisition(_)
@@ -52,6 +57,7 @@ impl ErrorResponse for AuthError {
             AuthError::EmailAlreadyInUse => "EMAIL_ALREADY_IN_USE",
             AuthError::InvalidSession | AuthError::SessionExpired => "UNAUTHORIZED",
             AuthError::InvalidCredentials => "INVALID_CREDENTIALS",
+            AuthError::MissingPermission(_) => "FORBIDDEN",
             AuthError::Argon2(_)
             | AuthError::Database(_)
             | AuthError::PermitAcquisition(_)
@@ -65,6 +71,9 @@ impl ErrorResponse for AuthError {
             AuthError::EmailAlreadyInUse => "Email address is already in use.".to_string(),
             AuthError::InvalidSession | AuthError::SessionExpired => "Unauthorized".to_string(),
             AuthError::InvalidCredentials => "Invalid credentials".to_string(),
+            AuthError::MissingPermission(_) => {
+                "You do not have permission to perform this action".to_string()
+            }
             AuthError::Argon2(_)
             | AuthError::Database(_)
             | AuthError::PermitAcquisition(_)

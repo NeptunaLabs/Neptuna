@@ -1,6 +1,6 @@
 use neptuna_utils::id::generate_id;
 
-#[derive(Debug, toasty::Model, Clone)]
+#[derive(Debug, toasty::Model)]
 pub struct Organization {
     #[key]
     #[default(generate_id())]

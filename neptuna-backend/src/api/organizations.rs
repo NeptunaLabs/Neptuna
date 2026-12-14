@@ -20,6 +20,7 @@ pub fn router() -> OpenApiRouter<AppState> {
 pub mod get {
     use axum::{Json, extract::State, response::IntoResponse};
     use neptuna_api::{error::ApiResponseError, organization::Organization};
+    use neptuna_shared::permission::Permission;
 
     use crate::{
         api::organizations::ORGANIZATIONS_TAG,
@@ -34,14 +35,17 @@ pub mod get {
         operation_id = "organizationsGetAll",
         responses(
             (status = OK, body = Vec<Organization>),
+            (status = FORBIDDEN, body = ApiResponseError),
             (status = UNAUTHORIZED, body = ApiResponseError),
         ),
         tag = ORGANIZATIONS_TAG,
     )]
     pub async fn get_all(
         State(state): State<AppState>,
-        _: ProtectedAuthSession,
+        session: ProtectedAuthSession,
     ) -> Result<impl IntoResponse, AppError> {
+        session.require(Permission::OrganizationsRead)?;
+
         let organizations = state.organizations.get_all().await?;
 
         Ok(Json(
@@ -62,15 +66,18 @@ pub mod get {
         responses(
             (status = OK, body = Organization),
             (status = UNAUTHORIZED, body = ApiResponseError),
+            (status = FORBIDDEN, body = ApiResponseError),
             (status = NOT_FOUND, body = ApiResponseError),
         ),
         tag = ORGANIZATIONS_TAG,
     )]
     pub async fn get_by_id(
         State(state): State<AppState>,
-        _: ProtectedAuthSession,
+        session: ProtectedAuthSession,
         Path(organization_id): Path<String>,
     ) -> Result<impl IntoResponse, AppError> {
+        session.require(Permission::OrganizationsRead)?;
+
         let organization = state
             .organizations
             .get_by_id(&organization_id)
@@ -87,13 +94,16 @@ pub mod get {
         responses(
             (status = OK, body = Organization),
             (status = UNAUTHORIZED, body = ApiResponseError),
+            (status = FORBIDDEN, body = ApiResponseError),
         ),
         tag = ORGANIZATIONS_TAG,
     )]
     pub async fn get_system(
         State(state): State<AppState>,
-        _: ProtectedAuthSession,
+        session: ProtectedAuthSession,
     ) -> Result<impl IntoResponse, AppError> {
+        session.require(Permission::OrganizationsRead)?;
+
         let system_organization = state.organizations.get_system().await?;
 
         Ok(Json(Organization::from(system_organization)))
@@ -103,6 +113,7 @@ pub mod get {
 pub mod post {
     use axum::{Json, extract::State, response::IntoResponse};
     use neptuna_api::{error::ApiResponseError, organization::Organization};
+    use neptuna_shared::permission::Permission;
     use serde::Deserialize;
     use utoipa::ToSchema;
     use validator::Validate;
@@ -130,6 +141,7 @@ pub mod post {
             (status = OK, body = Organization),
             (status = BAD_REQUEST, body = ApiResponseError),
             (status = UNAUTHORIZED, body = ApiResponseError),
+            (status = FORBIDDEN, body = ApiResponseError),
             (status = UNSUPPORTED_MEDIA_TYPE, body = ApiResponseError),
             (status = UNPROCESSABLE_ENTITY, body = ApiResponseError),
         ),
@@ -137,9 +149,11 @@ pub mod post {
     )]
     pub async fn create(
         State(state): State<AppState>,
-        _: ProtectedAuthSession,
+        session: ProtectedAuthSession,
         Input(input): Input<OrganizationCreateRequest>,
     ) -> Result<impl IntoResponse, AppError> {
+        session.require(Permission::OrganizationsCreate)?;
+
         let organization = state.organizations.create(&input.name).await?;
 
         Ok(Json(Organization::from(organization)))
@@ -167,6 +181,7 @@ pub mod post {
             (status = OK, body = Organization),
             (status = BAD_REQUEST, body = ApiResponseError),
             (status = UNAUTHORIZED, body = ApiResponseError),
+            (status = FORBIDDEN, body = ApiResponseError),
             (status = NOT_FOUND, body = ApiResponseError),
             (status = UNSUPPORTED_MEDIA_TYPE, body = ApiResponseError),
             (status = UNPROCESSABLE_ENTITY, body = ApiResponseError),
@@ -175,10 +190,12 @@ pub mod post {
     )]
     pub async fn update(
         State(state): State<AppState>,
-        _: ProtectedAuthSession,
+        session: ProtectedAuthSession,
         Path(organization_id): Path<String>,
         Input(input): Input<OrganizationUpdateRequest>,
     ) -> Result<impl IntoResponse, AppError> {
+        session.require(Permission::OrganizationsUpdate)?;
+
         let organization = state
             .organizations
             .update(&organization_id, input.name)
@@ -192,6 +209,7 @@ pub mod delete {
     use axum::{extract::State, http::StatusCode, response::IntoResponse};
     use neptuna_api::error::ApiResponseError;
     use neptuna_core::organizations::error::OrganizationsError;
+    use neptuna_shared::permission::Permission;
 
     use crate::{
         api::organizations::ORGANIZATIONS_TAG,
@@ -218,9 +236,11 @@ pub mod delete {
     )]
     pub async fn delete(
         State(state): State<AppState>,
-        _: ProtectedAuthSession,
+        session: ProtectedAuthSession,
         Path(organization_id): Path<String>,
     ) -> Result<impl IntoResponse, AppError> {
+        session.require(Permission::OrganizationsDelete)?;
+
         let organization = state
             .organizations
             .get_by_id(&organization_id)

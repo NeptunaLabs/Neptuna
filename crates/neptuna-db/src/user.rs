@@ -1,11 +1,14 @@
-use crate::session::Session;
+use crate::{role::Role, session::Session};
 use neptuna_utils::id::generate_id;
 
-#[derive(Debug, toasty::Model, Clone)]
+#[derive(Debug, toasty::Model)]
 pub struct User {
     #[key]
     #[default(generate_id())]
     pub id: String,
+
+    #[index]
+    pub role_id: String,
 
     #[unique]
     pub email: String,
@@ -16,6 +19,9 @@ pub struct User {
 
     #[has_many]
     pub sessions: toasty::Deferred<Vec<Session>>,
+
+    #[belongs_to(key = role_id, references = id)]
+    pub role: Role,
 
     #[auto]
     pub updated_at: jiff::Timestamp,

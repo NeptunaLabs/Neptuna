@@ -12,11 +12,14 @@ pub enum StartupError {
     #[error("Could not initialize the database")]
     Database(toasty::Error),
 
+    #[error("Could not create system roles")]
+    Roles(toasty::Error),
+
     #[error("Could not create default organization")]
     Organizations(#[from] OrganizationsError),
 
     #[error("Could not create settings record")]
-    SettingsCreationFailed(toasty::Error),
+    Settings(toasty::Error),
 
     #[error("Could not generate dummy password")]
     DummyPassword(#[from] AuthError),
@@ -45,16 +48,18 @@ impl AppState {
 
         let auth = Auth::new(db.clone()).await?;
 
+        auth.roles
+            .sync_system_roles()
+            .await
+            .map_err(StartupError::Roles)?;
+
         let organizations = Organizations::new(db.clone());
 
         organizations.sync_default_organization().await?;
 
         let settings = Settings::new(db.clone());
 
-        settings
-            .upsert()
-            .await
-            .map_err(StartupError::SettingsCreationFailed)?;
+        settings.upsert().await.map_err(StartupError::Settings)?;
 
         Ok(Self {
             db,

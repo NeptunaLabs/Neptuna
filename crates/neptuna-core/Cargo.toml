@@ -37,3 +37,7 @@ rand = "0.10.4"
 # time
 jiff = "0.2.23"
 time = "0.3.55"
+
+# enums
+strum = "0.28.0"
+strum_macros = "0.28.0"

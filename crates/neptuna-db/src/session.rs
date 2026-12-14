@@ -2,7 +2,7 @@ use neptuna_utils::id::generate_id;
 
 use crate::user::User;
 
-#[derive(Debug, toasty::Model, Clone)]
+#[derive(Debug, toasty::Model)]
 pub struct Session {
     #[key]
     #[default(generate_id())]

@@ -4,9 +4,9 @@ import { queryClient } from '#lib/query.ts';
 import type { User } from './generated/schemas';
 
 const SIGN_IN = '/auth/sign-in';
-const DASHBOARD = '/dashboard';
+const DASHBOARD = '/dashboard/home';
 
-export async function getCurrentUser(
+export async function currentUser(
     fetch: typeof globalThis.fetch,
 ): Promise<User | null> {
     const response = await queryClient
@@ -19,7 +19,7 @@ export async function getCurrentUser(
 export async function requireUser(
     fetch: typeof globalThis.fetch,
 ): Promise<User> {
-    const user = await getCurrentUser(fetch);
+    const user = await currentUser(fetch);
 
     if (!user) redirect(302, SIGN_IN);
 
@@ -29,11 +29,11 @@ export async function requireUser(
 export async function requireGuest(
     fetch: typeof globalThis.fetch,
 ): Promise<void> {
-    if (await getCurrentUser(fetch)) redirect(302, DASHBOARD);
+    if (await currentUser(fetch)) redirect(302, DASHBOARD);
 }
 
 export async function redirectToLanding(
     fetch: typeof globalThis.fetch,
 ): Promise<never> {
-    redirect(302, (await getCurrentUser(fetch)) ? DASHBOARD : SIGN_IN);
+    redirect(302, (await currentUser(fetch)) ? DASHBOARD : SIGN_IN);
 }

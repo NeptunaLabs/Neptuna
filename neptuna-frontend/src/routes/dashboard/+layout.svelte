@@ -16,9 +16,9 @@ createOrganizationContext({
 		return organization;
 	},
 	async set(org) {
-		organization = org;
-
 		await goto('/dashboard/home');
+
+		organization = org;
 	},
 });
 </script>

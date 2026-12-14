@@ -1,4 +1,4 @@
-use neptuna_db::organization::Organization as DBOrganization;
+use neptuna_db::organization::Organization as OrganizationModel;
 use serde::Serialize;
 use utoipa::ToSchema;
 
@@ -11,8 +11,8 @@ pub struct Organization {
     pub created_at: i64,
 }
 
-impl From<DBOrganization> for Organization {
-    fn from(org: DBOrganization) -> Self {
+impl From<OrganizationModel> for Organization {
+    fn from(org: OrganizationModel) -> Self {
         Self {
             id: org.id,
             name: org.name,

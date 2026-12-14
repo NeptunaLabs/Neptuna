@@ -100,8 +100,8 @@ pub async fn auth_middleware(
     };
 
     request.extensions_mut().insert(AuthSession {
-        user: Some(user),
-        session: Some(session),
+        user: Some(user.into()),
+        session: Some(session.into()),
         ip,
         user_agent,
     });

@@ -1,5 +1,3 @@
-use std::collections::HashSet;
-
 use serde::{Deserialize, Serialize};
 use strum_macros::EnumIter;
 use utoipa::ToSchema;
@@ -30,14 +28,6 @@ pub enum Permission {
 }
 
 impl Permission {
-    pub fn new(permissions: serde_json::Value) -> HashSet<Self> {
-        serde_json::from_value::<Vec<serde_json::Value>>(permissions)
-            .unwrap_or_default()
-            .into_iter()
-            .filter_map(|permission| serde_json::from_value(permission).ok())
-            .collect()
-    }
-
     pub fn group(&self) -> &'static str {
         match self {
             Permission::OrganizationsRead

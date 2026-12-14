@@ -1,6 +1,7 @@
 use axum::{extract::FromRequestParts, http::request::Parts};
+use neptuna_api::{session::Session, user::User};
 use neptuna_core::auth::error::AuthError;
-use neptuna_db::{session::Session, user::User};
+use neptuna_shared::permission::Permission;
 
 use crate::error::AppError;
 
@@ -17,6 +18,20 @@ pub struct ProtectedAuthSession {
     pub session: Session,
     pub ip: Option<String>,
     pub user_agent: Option<String>,
+}
+
+impl ProtectedAuthSession {
+    pub fn has(&self, permission: Permission) -> bool {
+        self.user.role.permissions.contains(&permission)
+    }
+
+    pub fn require(&self, permission: Permission) -> Result<(), AppError> {
+        if self.has(permission) {
+            return Ok(());
+        }
+
+        Err(AuthError::MissingPermission(permission).into())
+    }
 }
 
 impl<S> FromRequestParts<S> for ProtectedAuthSession

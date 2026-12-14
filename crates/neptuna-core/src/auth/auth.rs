@@ -2,12 +2,15 @@
 
 use neptuna_utils::random::generate_random_secure_bytes;
 
-use crate::auth::{error::AuthError, passwords::Passwords, sessions::Sessions, users::Users};
+use crate::auth::{
+    error::AuthError, passwords::Passwords, roles::Roles, sessions::Sessions, users::Users,
+};
 
 #[derive(Clone)]
 pub struct Auth {
     pub users: Users,
     pub sessions: Sessions,
+    pub roles: Roles,
     pub passwords: Passwords,
 
     pub dummy_password_salt: Vec<u8>,
@@ -17,7 +20,8 @@ pub struct Auth {
 impl Auth {
     pub async fn new(db: toasty::Db) -> Result<Self, AuthError> {
         let users = Users::new(db.clone());
-        let sessions = Sessions::new(db);
+        let sessions = Sessions::new(db.clone());
+        let roles = Roles::new(db);
         let passwords = Passwords::new().await;
 
         let dummy_password_salt = generate_random_secure_bytes(32);
@@ -29,6 +33,7 @@ impl Auth {
         Ok(Self {
             users,
             sessions,
+            roles,
             passwords,
             dummy_password_salt,
             dummy_password_hash,
