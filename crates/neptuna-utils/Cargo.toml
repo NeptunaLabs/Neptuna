@@ -13,5 +13,5 @@ data-encoding = "2.11.1"
 rand = "0.10.4"
 
 # db
-toasty = { version = "0.11.0", features = ["postgresql", "jiff", "serde"] }
+toasty = { version = "0.12.0", features = ["postgresql", "jiff", "serde"] }
 tokio-postgres = "0.7"
