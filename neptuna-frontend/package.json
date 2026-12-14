@@ -26,7 +26,7 @@
     "@tailwindcss/vite": "^4.3.5",
     "@tanstack/svelte-form": "^1.33.6",
     "@tanstack/svelte-query": "^6.4.7",
-    "@types/node": "^24",
+    "@types/node": "^26.0.0",
     "bits-ui": "^2.22.0",
     "cn": "^0.5.2",
     "date-fns": "^4.4.0",

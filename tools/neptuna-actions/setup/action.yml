@@ -6,7 +6,7 @@ runs:
     - uses: pnpm/setup@v3
       name: "Setup Node.js & pnpm"
       with:
-        runtime: node@24
+        runtime: node@26
         cache: true
         install: false
 
