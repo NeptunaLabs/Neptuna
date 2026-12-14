@@ -9,8 +9,8 @@ path = "src/lib.rs"
 
 [dependencies]
 # internal
-neptuna-shared = { path = "../neptuna-shared" }
 neptuna-utils = { path = "../neptuna-utils" }
+neptuna-shared = { path = "../neptuna-shared" }
 
 # async
 tokio = { version = "1.54.1", features = ["full"] }

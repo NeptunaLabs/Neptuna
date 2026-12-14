@@ -4,6 +4,7 @@ members = [
     "neptuna-backend",
     "crates/neptuna-db",
     "crates/neptuna-core",
+    "crates/neptuna-api",
     "crates/neptuna-shared",
     "crates/neptuna-utils"
 ]

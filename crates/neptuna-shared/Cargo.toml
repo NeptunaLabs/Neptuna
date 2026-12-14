@@ -8,19 +8,19 @@ name = "neptuna_shared"
 path = "src/lib.rs"
 
 [dependencies]
-# timestamp
-jiff = "0.2.23"
+# api
+utoipa = { version = "6", features = ["axum_extras"] }
 
-# openapi
-utoipa = "6.0.0"
+# serialize
+serde = "1.0"
+serde_json = "1.0"
 
-# serde
-serde = "1.0.229"
-serde_json = "1.0.154"
-
-# http
-reqwest = "0.13.5"
+# time
+chrono = "0.4.45"
 
 # enums
-strum = "0.28.0"
-strum_macros = "0.28.0"
+strum = "0.28"
+strum_macros = "0.28"
+
+# timestamp
+jiff = "0.2.23"

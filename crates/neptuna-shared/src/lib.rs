@@ -1,4 +1,2 @@
-pub mod error;
-pub mod organization;
+pub mod permission;
 pub mod session;
-pub mod user;

@@ -7,6 +7,7 @@ use axum::{
     middleware,
     response::IntoResponse,
 };
+use neptuna_api::error::ApiResponseError;
 use neptuna_backend::{
     config::config::Config,
     middlewares::auth::auth_middleware,
@@ -14,7 +15,6 @@ use neptuna_backend::{
     state::AppState,
     utils::{error::error_chain, log, openapi::generate_openapi_doc},
 };
-use neptuna_shared::error::ApiResponseError;
 use tokio::net::TcpListener;
 use tower::ServiceBuilder;
 use tower_http::{

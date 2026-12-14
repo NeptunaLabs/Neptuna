@@ -198,11 +198,11 @@ importers:
         specifier: ^2.11.13
         version: 2.11.13
 
+  crates/neptuna-api: {}
+
   crates/neptuna-core: {}
 
   crates/neptuna-db: {}
-
-  crates/neptuna-shared: {}
 
   crates/neptuna-utils: {}
 

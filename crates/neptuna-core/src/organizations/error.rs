@@ -1,5 +1,5 @@
 use axum::http::StatusCode;
-use neptuna_shared::error::ErrorResponse;
+use neptuna_api::error::ErrorResponse;
 use thiserror::Error;
 
 #[derive(Debug, Error)]

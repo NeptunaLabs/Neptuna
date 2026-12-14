@@ -16,7 +16,7 @@ pub fn router() -> OpenApiRouter<AppState> {
 
 pub mod get {
     use axum::{Json, extract::State, response::IntoResponse};
-    use neptuna_shared::{error::ApiResponseError, user::User};
+    use neptuna_api::{error::ApiResponseError, user::User};
     use serde::Serialize;
     use utoipa::ToSchema;
 
@@ -66,11 +66,11 @@ pub mod get {
 pub mod post {
     use axum::{Extension, Json, extract::State, http::StatusCode, response::IntoResponse};
     use axum_extra::extract::CookieJar;
+    use neptuna_api::{error::ApiResponseError, user::User};
     use neptuna_core::auth::{
         cookies::{set_auth_session_token_cookie, set_blank_auth_session_token_cookie},
         error::AuthError,
     };
-    use neptuna_shared::{error::ApiResponseError, user::User};
     use neptuna_utils::random::generate_random_secure_bytes;
     use serde::Deserialize;
     use utoipa::ToSchema;

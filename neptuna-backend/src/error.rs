@@ -6,8 +6,8 @@ use axum::{
     response::{IntoResponse, Response},
 };
 use data_encoding::HEXLOWER;
+use neptuna_api::error::{ApiResponseError, ApiValidationErrorField, ErrorResponse};
 use neptuna_core::{auth::error::AuthError, organizations::error::OrganizationsError};
-use neptuna_shared::error::{ApiResponseError, ApiValidationErrorField, ErrorResponse};
 use neptuna_utils::random::generate_random_secure_bytes;
 use thiserror::Error;
 use time::error::ComponentRange;

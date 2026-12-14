@@ -7,6 +7,7 @@ edition = "2024"
 # internal
 neptuna-core = { path = "../crates/neptuna-core" }
 neptuna-db = { path = "../crates/neptuna-db" }
+neptuna-api = { path = "../crates/neptuna-api" }
 neptuna-shared = { path = "../crates/neptuna-shared" }
 neptuna-utils = { path = "../crates/neptuna-utils" }
 

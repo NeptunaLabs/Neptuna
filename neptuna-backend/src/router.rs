@@ -25,8 +25,8 @@ use crate::{
         crate::api::organizations::delete::delete,
     ),
     components(schemas(
-        neptuna_shared::error::ApiResponseError,
-        neptuna_shared::error::ApiValidationErrorField
+        neptuna_api::error::ApiResponseError,
+        neptuna_api::error::ApiValidationErrorField
     )),
     tags(
         (name = AUTH_TAG, description = "Authentication related endpoints"),

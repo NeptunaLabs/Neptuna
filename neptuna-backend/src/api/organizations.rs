@@ -19,7 +19,7 @@ pub fn router() -> OpenApiRouter<AppState> {
 
 pub mod get {
     use axum::{Json, extract::State, response::IntoResponse};
-    use neptuna_shared::{error::ApiResponseError, organization::Organization};
+    use neptuna_api::{error::ApiResponseError, organization::Organization};
 
     use crate::{
         api::organizations::ORGANIZATIONS_TAG,
@@ -102,7 +102,7 @@ pub mod get {
 
 pub mod post {
     use axum::{Json, extract::State, response::IntoResponse};
-    use neptuna_shared::{error::ApiResponseError, organization::Organization};
+    use neptuna_api::{error::ApiResponseError, organization::Organization};
     use serde::Deserialize;
     use utoipa::ToSchema;
     use validator::Validate;
@@ -190,8 +190,8 @@ pub mod post {
 
 pub mod delete {
     use axum::{extract::State, http::StatusCode, response::IntoResponse};
+    use neptuna_api::error::ApiResponseError;
     use neptuna_core::organizations::error::OrganizationsError;
-    use neptuna_shared::error::ApiResponseError;
 
     use crate::{
         api::organizations::ORGANIZATIONS_TAG,

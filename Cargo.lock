@@ -2344,6 +2344,21 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "743fb55ba31b18fb1ecef6bdc9aa2743314978ac084044301a7eee33fb99a20d"
 
 [[package]]
+name = "neptuna-api"
+version = "0.0.0"
+dependencies = [
+ "jiff",
+ "neptuna-db",
+ "neptuna-shared",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "strum 0.28.0",
+ "strum_macros 0.28.0",
+ "utoipa",
+]
+
+[[package]]
 name = "neptuna-backend"
 version = "0.0.0"
 dependencies = [
@@ -2353,6 +2368,7 @@ dependencies = [
  "data-encoding",
  "dotenvy",
  "mime_guess",
+ "neptuna-api",
  "neptuna-core",
  "neptuna-db",
  "neptuna-shared",
@@ -2384,6 +2400,7 @@ dependencies = [
  "constant_time_eq",
  "data-encoding",
  "jiff",
+ "neptuna-api",
  "neptuna-db",
  "neptuna-shared",
  "neptuna-utils",
@@ -2415,8 +2432,8 @@ dependencies = [
 name = "neptuna-shared"
 version = "0.0.0"
 dependencies = [
+ "chrono",
  "jiff",
- "reqwest",
  "serde",
  "serde_json",
  "strum 0.28.0",

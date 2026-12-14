@@ -1,4 +1,3 @@
-use neptuna_shared::organization::Organization as APIOrganization;
 use neptuna_utils::id::generate_id;
 
 #[derive(Debug, toasty::Model, Clone)]
@@ -13,18 +12,7 @@ pub struct Organization {
     pub system: bool,
 
     #[auto]
-    updated_at: jiff::Timestamp,
+    pub updated_at: jiff::Timestamp,
     #[auto]
-    created_at: jiff::Timestamp,
-}
-
-impl From<Organization> for APIOrganization {
-    fn from(organization: Organization) -> Self {
-        Self {
-            id: organization.id.to_string(),
-            name: organization.name,
-            system: organization.system,
-            created_at: organization.created_at.as_millisecond(),
-        }
-    }
+    pub created_at: jiff::Timestamp,
 }
