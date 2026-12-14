@@ -253,7 +253,7 @@ importers:
         version: 4.4.0
       layerchart:
         specifier: ^2.16.0
-        version: 2.16.0(svelte@5.61.0)
+        version: 2.17.0(svelte@5.61.0)
       mode-watcher:
         specifier: ^1.1.0
         version: 1.1.0(svelte@5.61.0)
@@ -1513,8 +1513,8 @@ packages:
     engines: {node: '>=6'}
     hasBin: true
 
-  layerchart@2.16.0:
-    resolution: {integrity: sha512-yMQrqWaZsvtoQzObgk6wCOsv6Me6zLF6xDcp/gCot01vdQ+oCkhJlS8X7A4Cy4EqjDY1tuJO1YA9ndluLIjNGw==}
+  layerchart@2.17.0:
+    resolution: {integrity: sha512-Ee/6HougrG4FV5oaDkpHnH3zmv927XDF9jJmssVmfT32avoF6O+wYtV5GKDP9aaBnL29ZEnkhFsJrJyG16EKvQ==}
     peerDependencies:
       svelte: ^5.57.0
 
@@ -2944,7 +2944,7 @@ snapshots:
 
   json5@2.2.3: {}
 
-  layerchart@2.16.0(svelte@5.61.0):
+  layerchart@2.17.0(svelte@5.61.0):
     dependencies:
       '@dagrejs/dagre': 2.0.4
       '@layerstack/svelte-actions': 1.0.1-next.21
