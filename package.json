@@ -2,6 +2,9 @@
   "name": "Neptuna",
   "version": "0.0.0",
   "private": true,
+  "engines": {
+    "node": ">=26"
+  },
   "scripts": {
     "build": "turbo run build",
     "dev": "dotenv -- turbo run dev",
@@ -30,7 +33,7 @@
     "@biomejs/biome": "^2.6.11",
     "dotenv-cli": "^11.1.0",
     "sherif": "^1.13.0",
-    "turbo": "^2.11.13"
+    "turbo": "^2.11.14"
   },
   "packageManager": "pnpm@12.29.0"
 }
