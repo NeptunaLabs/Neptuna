@@ -3,6 +3,7 @@ import BookIcon from '@lucide/svelte/icons/book';
 import HeartIcon from '@lucide/svelte/icons/heart';
 import GithubIcon from '#lib/components/icons/github.svelte';
 import * as Sidebar from '#lib/components/ui/sidebar/index.ts';
+import { links } from '#lib/constants/links.ts';
 </script>
 
 <Sidebar.Group class="mt-auto">
@@ -11,7 +12,7 @@ import * as Sidebar from '#lib/components/ui/sidebar/index.ts';
 			<Sidebar.MenuItem>
 				<Sidebar.MenuButton>
 					{#snippet child({ props })}
-						<a href="####" target="_blank" {...props}>
+						<a href={links.docs} target="_blank" {...props}>
 							<BookIcon />
 							<span>Documentation</span>
 						</a>
@@ -23,7 +24,7 @@ import * as Sidebar from '#lib/components/ui/sidebar/index.ts';
 			<Sidebar.MenuItem>
 				<Sidebar.MenuButton>
 					{#snippet child({ props })}
-						<a href="https://github.com/NeptunaLabs" target="_blank" {...props}>
+						<a href={links.github} target="_blank" {...props}>
 							<GithubIcon />
 							<span>GitHub</span>
 						</a>
@@ -35,7 +36,7 @@ import * as Sidebar from '#lib/components/ui/sidebar/index.ts';
 			<Sidebar.MenuItem>
 				<Sidebar.MenuButton>
 					{#snippet child({ props })}
-						<a href="####" target="_blank" {...props}>
+						<a href={links.support} target="_blank" {...props}>
 							<HeartIcon class="text-red-500!" />
 							<span>Support us!</span>
 						</a>
