@@ -1,42 +1,35 @@
-<script lang="ts" generics="TFormData, TName extends DeepKeys<TFormData>">
-import { createField, type DeepKeys } from '@tanstack/svelte-form';
-import type { ComponentProps, Snippet } from 'svelte';
+<script
+	lang="ts"
+	generics="T extends Record<string, unknown>, U extends FormPath<T>"
+>
+import { type FieldProps, Field as FormsnapField } from 'formsnap';
+import type { ComponentProps } from 'svelte';
+import type { FormPath } from 'sveltekit-superforms';
 import { Field } from '#lib/components/ui/field/index.js';
 import type { WithoutChildren } from '#lib/utils.js';
-import {
-	type FormFieldApi,
-	type FormFieldOptions,
-	FormFieldState,
-	type FormOf,
-} from './context.svelte.js';
 
 let {
 	ref = $bindable(null),
-	of,
+	form,
 	name,
-	mode,
-	validators,
-	children,
+	children: childrenProp,
 	...restProps
-}: WithoutChildren<ComponentProps<typeof Field>> & {
-	of: FormOf<TFormData>;
-	name: TName;
-	mode?: 'value' | 'array';
-	validators?: FormFieldOptions<TFormData, TName>['validators'];
-	children?: Snippet<[FormFieldApi<TFormData, TName>]>;
-} = $props();
-
-const id = $props.id();
-
-const field = createField(() => ({ form: of, name, mode, validators }));
-
-const fieldState = FormFieldState.create(id, field);
+}: FieldProps<T, U> & WithoutChildren<ComponentProps<typeof Field>> = $props();
 </script>
 
-<Field
-	bind:ref
-	data-invalid={fieldState.isInvalid ? true : undefined}
-	{...restProps}
->
-	{@render children?.(field)}
-</Field>
+<FormsnapField {form} {name}>
+	{#snippet children({ constraints, errors, tainted, value })}
+		<Field
+			bind:ref
+			data-invalid={errors.length > 0 ? true : undefined}
+			{...restProps}
+		>
+			{@render childrenProp?.({
+				constraints,
+				errors,
+				tainted,
+				value: value as T[U],
+			})}
+		</Field>
+	{/snippet}
+</FormsnapField>

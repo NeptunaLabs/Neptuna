@@ -1,6 +1,7 @@
 <script lang="ts">
-import { createForm } from '@tanstack/svelte-form';
 import { toast } from 'svelte-sonner';
+import { defaults, superForm } from 'sveltekit-superforms';
+import { zod4, zod4Client } from 'sveltekit-superforms/adapters';
 import { apiErrorMessage } from '#lib/api/error.ts';
 import {
 	createOrganizationsCreate,
@@ -32,17 +33,20 @@ const organizationCreateMutation = createOrganizationsCreate(() => ({
 	},
 }));
 
-const form = createForm(() => ({
-	defaultValues: {
-		name: '',
+const form = superForm(defaults(zod4(OrganizationsCreateBody)), {
+	id: 'organization-create',
+	SPA: true,
+	validators: zod4Client(OrganizationsCreateBody),
+	onUpdate: ({ form }) => {
+		if (form.valid) {
+			organizationCreateMutation.mutate({
+				data: form.data,
+			});
+		}
 	},
-	validators: {
-		onSubmit: OrganizationsCreateBody,
-	},
-	onSubmit: ({ value }) => {
-		organizationCreateMutation.mutate({ data: value });
-	},
-}));
+});
+
+const { form: formData, enhance } = form;
 
 let { open = $bindable(false) }: { open?: boolean } = $props();
 </script>
@@ -56,26 +60,22 @@ let { open = $bindable(false) }: { open?: boolean } = $props();
 		<ErrorNotice error={errorMessage} />
 		<form
 			id="organizations-create-form"
-			onsubmit={(e) => {
-				e.preventDefault();
-				form.handleSubmit();
-			}}
+			method="POST"
+			use:enhance
 			class="flex flex-col gap-6"
 		>
-			<Form.Field of={form} name="name">
-				{#snippet children(field)}
-					<Form.Control>
-						{#snippet children({ props })}
-							<Form.Label>Name</Form.Label>
-							<Input
-								{...props}
-								bind:value={() => field.state.value, field.handleChange}
-								placeholder="Organization"
-							/>
-						{/snippet}
-					</Form.Control>
-					<Form.FieldErrors />
-				{/snippet}
+			<Form.Field {form} name="name">
+				<Form.Control>
+					{#snippet children({ props })}
+						<Form.Label>Name</Form.Label>
+						<Input
+							placeholder="Organization Name"
+							{...props}
+							bind:value={$formData.name}
+						/>
+					{/snippet}
+				</Form.Control>
+				<Form.FieldErrors />
 			</Form.Field>
 			<Dialog.Footer>
 				<Button type="submit" form="organizations-create-form">Create</Button>

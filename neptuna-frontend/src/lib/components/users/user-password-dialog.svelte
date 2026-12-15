@@ -1,6 +1,7 @@
 <script lang="ts">
-import { createForm } from '@tanstack/svelte-form';
 import { toast } from 'svelte-sonner';
+import { defaults, superForm } from 'sveltekit-superforms';
+import { zod4, zod4Client } from 'sveltekit-superforms/adapters';
 import { apiErrorMessage } from '#lib/api/error.ts';
 import {
 	createUsersUpdate,
@@ -35,18 +36,20 @@ const userUpdateMutation = createUsersUpdate(() => ({
 	},
 }));
 
-const form = createForm(() => ({
-	validators: {
-		onSubmit: UsersUpdateBody,
+const form = superForm(defaults({ password: '' }, zod4(UsersUpdateBody)), {
+	SPA: true,
+	validators: zod4Client(UsersUpdateBody),
+	onUpdate: ({ form }) => {
+		if (form.valid) {
+			userUpdateMutation.mutate({
+				userId: user.id,
+				data: { password: form.data.password },
+			});
+		}
 	},
-	onSubmit: ({ value }) => {
-		userUpdateMutation.mutate({
-			userId: user.id,
-			// @ts-expect-error tanstack form doesn't infer form types from zod schemas for some reason
-			data: { password: value.password },
-		});
-	},
-}));
+});
+
+const { form: formData, enhance } = form;
 
 let { open = $bindable(false), user }: { open?: boolean; user: User } =
 	$props();
@@ -64,27 +67,23 @@ let { open = $bindable(false), user }: { open?: boolean; user: User } =
 		<ErrorNotice error={errorMessage} />
 		<form
 			id="user-password-form"
-			onsubmit={(e) => {
-				e.preventDefault();
-				form.handleSubmit();
-			}}
+			method="POST"
+			use:enhance
 			class="flex flex-col gap-6"
 		>
-			<Form.Field of={form} name="password">
-				{#snippet children(field)}
-					<Form.Control>
-						{#snippet children({ props })}
-							<Form.Label>Password</Form.Label>
-							<Input
-								{...props}
-								bind:value={() => field.state.value, field.handleChange}
-								placeholder="••••••••"
-								type="password"
-							/>
-						{/snippet}
-					</Form.Control>
-					<Form.FieldErrors />
-				{/snippet}
+			<Form.Field {form} name="password">
+				<Form.Control>
+					{#snippet children({ props })}
+						<Form.Label>New password</Form.Label>
+						<Input
+							type="password"
+							placeholder="At least 8 characters"
+							{...props}
+							bind:value={$formData.password}
+						/>
+					{/snippet}
+				</Form.Control>
+				<Form.FieldErrors />
 			</Form.Field>
 			<Dialog.Footer>
 				<Button type="submit" form="user-password-form">Update</Button>

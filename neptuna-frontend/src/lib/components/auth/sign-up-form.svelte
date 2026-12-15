@@ -1,6 +1,7 @@
 <script lang="ts">
-import { createForm } from '@tanstack/svelte-form';
 import { toast } from 'svelte-sonner';
+import { defaults, superForm } from 'sveltekit-superforms';
+import { zod4, zod4Client } from 'sveltekit-superforms/adapters';
 import z from 'zod';
 import { apiErrorMessage } from '#lib/api/error.ts';
 import {
@@ -36,20 +37,17 @@ const AuthSignUpBodyExtended = AuthSignUpBody.extend({
 	path: ['confirmPassword'],
 });
 
-const form = createForm(() => ({
-	defaultValues: {
-		email: '',
-		username: '',
-		password: '',
-		confirmPassword: '',
+const form = superForm(defaults(zod4(AuthSignUpBodyExtended)), {
+	SPA: true,
+	validators: zod4Client(AuthSignUpBodyExtended),
+	onUpdate: ({ form }) => {
+		if (form.valid) {
+			signUpMutation.mutate({ data: form.data });
+		}
 	},
-	validators: {
-		onSubmit: AuthSignUpBodyExtended,
-	},
-	onSubmit: ({ value }) => {
-		signUpMutation.mutate({ data: value });
-	},
-}));
+});
+
+const { form: formData, enhance } = form;
 </script>
 
 {#if registrationStatus.isSuccess && !registrationStatus.data.data.open}
@@ -72,14 +70,7 @@ const form = createForm(() => ({
 		<Skeleton class="h-64 w-full rounded-lg" />
 	</div>
 {:else}
-	<form
-		id="sign-up-form"
-		onsubmit={(e) => {
-			e.preventDefault();
-			form.handleSubmit();
-		}}
-		class="flex flex-col gap-6"
-	>
+	<form id="sign-up-form" method="POST" use:enhance class="flex flex-col gap-6">
 		<div class="flex flex-col items-center gap-1 text-center">
 			<span class="text-2xl font-bold">Sign up for your account</span>
 			<p class="text-sm text-balance text-muted-foreground">
@@ -87,78 +78,68 @@ const form = createForm(() => ({
 			</p>
 		</div>
 		<ErrorNotice error={errorMessage} />
-		<Form.Field of={form} name="email">
-			{#snippet children(field)}
-				<Form.Control>
-					{#snippet children({ props })}
-						<Form.Label>Email</Form.Label>
-						<Input
-							{...props}
-							bind:value={() => field.state.value, field.handleChange}
-							placeholder="user@example.com"
-						/>
-					{/snippet}
-				</Form.Control>
-				<Form.FieldErrors />
-			{/snippet}
+		<Form.Field {form} name="username">
+			<Form.Control>
+				{#snippet children({ props })}
+					<Form.Label>Username</Form.Label>
+					<Input
+						placeholder="admin"
+						{...props}
+						bind:value={$formData.username}
+					/>
+				{/snippet}
+			</Form.Control>
+			<Form.FieldErrors />
 		</Form.Field>
-		<Form.Field of={form} name="username">
-			{#snippet children(field)}
-				<Form.Control>
-					{#snippet children({ props })}
-						<Form.Label>Username</Form.Label>
-						<Input
-							{...props}
-							bind:value={() => field.state.value, field.handleChange}
-							placeholder="User"
-						/>
-					{/snippet}
-				</Form.Control>
-				<Form.FieldErrors />
-			{/snippet}
+		<Form.Field {form} name="email">
+			<Form.Control>
+				{#snippet children({ props })}
+					<Form.Label>Email</Form.Label>
+					<Input
+						placeholder="me@example.com"
+						{...props}
+						bind:value={$formData.email}
+					/>
+				{/snippet}
+			</Form.Control>
+			<Form.FieldErrors />
 		</Form.Field>
-		<Form.Field of={form} name="password">
-			{#snippet children(field)}
-				<Form.Control>
-					{#snippet children({ props })}
-						<Form.Label>Password</Form.Label>
-						<Input
-							{...props}
-							bind:value={() => field.state.value, field.handleChange}
-							placeholder="••••••••"
-							type="password"
-						/>
-					{/snippet}
-				</Form.Control>
-				<Form.FieldErrors />
-			{/snippet}
+		<Form.Field {form} name="password">
+			<Form.Control>
+				{#snippet children({ props })}
+					<Form.Label>Password</Form.Label>
+					<Input
+						type="password"
+						placeholder="••••••••"
+						{...props}
+						bind:value={$formData.password}
+					/>
+				{/snippet}
+			</Form.Control>
+			<Form.FieldErrors />
 		</Form.Field>
-		<Form.Field of={form} name="confirmPassword">
-			{#snippet children(field)}
-				<Form.Control>
-					{#snippet children({ props })}
-						<Form.Label>Confirm Password</Form.Label>
-						<Input
-							{...props}
-							bind:value={() => field.state.value, field.handleChange}
-							placeholder="••••••••"
-							type="password"
-						/>
-					{/snippet}
-				</Form.Control>
-				<Form.FieldErrors />
-				<Button type="submit" form="sign-up-form" class="w-full"
-					>Sign up</Button
+		<Form.Field {form} name="confirmPassword">
+			<Form.Control>
+				{#snippet children({ props })}
+					<Form.Label>Confirm Password</Form.Label>
+					<Input
+						type="password"
+						placeholder="••••••••"
+						{...props}
+						bind:value={$formData.confirmPassword}
+					/>
+				{/snippet}
+			</Form.Control>
+			<Form.FieldErrors />
+			<Button type="submit" form="sign-up-form" class="w-full">Sign up</Button>
+			<div class="w-full text-center text-muted-foreground text-sm">
+				Already have an account?
+				<a
+					href="/auth/sign-in"
+					class="underline underline-offset-4 text-muted-foreground hover:text-white transition-colors"
+					>Sign in</a
 				>
-				<div class="w-full text-center text-muted-foreground text-sm">
-					Already have an account?
-					<a
-						href="/auth/sign-in"
-						class="underline underline-offset-4 text-muted-foreground hover:text-white transition-colors"
-						>Sign in</a
-					>
-				</div>
-			{/snippet}
+			</div>
 		</Form.Field>
 	</form>
 {/if}

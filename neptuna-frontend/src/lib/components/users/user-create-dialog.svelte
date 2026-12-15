@@ -1,6 +1,7 @@
 <script lang="ts">
-import { createForm } from '@tanstack/svelte-form';
 import { toast } from 'svelte-sonner';
+import { defaults, superForm } from 'sveltekit-superforms';
+import { zod4, zod4Client } from 'sveltekit-superforms/adapters';
 import z from 'zod';
 import { apiErrorMessage } from '#lib/api/error.ts';
 import {
@@ -47,21 +48,19 @@ const roles = createRolesGetAll(() => ({
 	perPage: 128,
 }));
 
-const form = createForm(() => ({
-	defaultValues: {
-		email: '',
-		username: '',
-		password: '',
-		roleId: '',
-		confirmPassword: '',
+const form = superForm(defaults(zod4(UsersCreateBodyExtended)), {
+	SPA: true,
+	validators: zod4Client(UsersCreateBodyExtended),
+	onUpdate: ({ form }) => {
+		if (form.valid) {
+			userCreateMutation.mutate({
+				data: form.data,
+			});
+		}
 	},
-	validators: {
-		onSubmit: UsersCreateBodyExtended,
-	},
-	onSubmit: ({ value }) => {
-		userCreateMutation.mutate({ data: value });
-	},
-}));
+});
+
+const { form: formData, enhance } = form;
 
 let { open = $bindable(false) }: { open?: boolean } = $props();
 </script>
@@ -78,104 +77,88 @@ let { open = $bindable(false) }: { open?: boolean } = $props();
 		<ErrorNotice error={errorMessage} />
 		<form
 			id="user-create-form"
-			onsubmit={(e) => {
-				e.preventDefault();
-				form.handleSubmit();
-			}}
+			method="POST"
+			use:enhance
 			class="flex flex-col gap-6"
 		>
-			<Form.Field of={form} name="email">
-				{#snippet children(field)}
-					<Form.Control>
-						{#snippet children({ props })}
-							<Form.Label>Email</Form.Label>
-							<Input
-								{...props}
-								bind:value={() => field.state.value, field.handleChange}
-								placeholder="user@example.com"
-							/>
-						{/snippet}
-					</Form.Control>
-					<Form.FieldErrors />
-				{/snippet}
+			<Form.Field {form} name="username">
+				<Form.Control>
+					{#snippet children({ props })}
+						<Form.Label>Username</Form.Label>
+						<Input
+							placeholder="Username"
+							{...props}
+							bind:value={$formData.username}
+						/>
+					{/snippet}
+				</Form.Control>
+				<Form.FieldErrors />
 			</Form.Field>
-			<Form.Field of={form} name="username">
-				{#snippet children(field)}
-					<Form.Control>
-						{#snippet children({ props })}
-							<Form.Label>Username</Form.Label>
-							<Input
-								{...props}
-								bind:value={() => field.state.value, field.handleChange}
-								placeholder="User"
-							/>
-						{/snippet}
-					</Form.Control>
-					<Form.FieldErrors />
-				{/snippet}
+			<Form.Field {form} name="email">
+				<Form.Control>
+					{#snippet children({ props })}
+						<Form.Label>Email</Form.Label>
+						<Input
+							placeholder="user@example.com"
+							{...props}
+							bind:value={$formData.email}
+						/>
+					{/snippet}
+				</Form.Control>
+				<Form.FieldErrors />
 			</Form.Field>
-			<Form.Field of={form} name="roleId">
-				{#snippet children(field)}
-					<Form.Control>
-						{#snippet children({ props })}
-							<Form.Label>Role</Form.Label>
-							<Select.Root
-								{...props}
-								type="single"
-								bind:value={() => field.state.value, field.handleChange}
+			<Form.Field {form} name="roleId">
+				<Form.Control>
+					{#snippet children({ props })}
+						<Form.Label>Role</Form.Label>
+						<Select.Root {...props} type="single" bind:value={$formData.roleId}>
+							<Select.Trigger class="w-full" {...props}
+								><Select.Value placeholder="Select a role" /></Select.Trigger
 							>
-								<Select.Trigger class="w-full" {...props}
-									><Select.Value placeholder="Select a role" /></Select.Trigger
-								>
-								<Select.Content>
-									<Select.Group>
-										<Select.Label>Roles</Select.Label>
-										{#if roles.isSuccess}
-											{#each roles.data.data.roles as role (role.id)}
-												<Select.Item value={role.id} label={role.name}
-													>{role.name}</Select.Item
-												>
-											{/each}
-										{/if}
-									</Select.Group>
-								</Select.Content>
-							</Select.Root>
-						{/snippet}
-					</Form.Control>
-					<Form.FieldErrors />
-				{/snippet}
+							<Select.Content>
+								<Select.Group>
+									<Select.Label>Roles</Select.Label>
+									{#if roles.isSuccess}
+										{#each roles.data.data.roles as role (role.id)}
+											<Select.Item value={String(role.id)} label={role.name}
+												>{role.name}</Select.Item
+											>
+										{/each}
+									{/if}
+								</Select.Group>
+							</Select.Content>
+						</Select.Root>
+					{/snippet}
+				</Form.Control>
+				<Form.FieldErrors />
 			</Form.Field>
-			<Form.Field of={form} name="password">
-				{#snippet children(field)}
-					<Form.Control>
-						{#snippet children({ props })}
-							<Form.Label>Password</Form.Label>
-							<Input
-								{...props}
-								bind:value={() => field.state.value, field.handleChange}
-								placeholder="••••••••"
-								type="password"
-							/>
-						{/snippet}
-					</Form.Control>
-					<Form.FieldErrors />
-				{/snippet}
+			<Form.Field {form} name="password">
+				<Form.Control>
+					{#snippet children({ props })}
+						<Form.Label>Password</Form.Label>
+						<Input
+							placeholder="••••••••"
+							type="password"
+							{...props}
+							bind:value={$formData.password}
+						/>
+					{/snippet}
+				</Form.Control>
+				<Form.FieldErrors />
 			</Form.Field>
-			<Form.Field of={form} name="confirmPassword">
-				{#snippet children(field)}
-					<Form.Control>
-						{#snippet children({ props })}
-							<Form.Label>Confirm Password</Form.Label>
-							<Input
-								{...props}
-								bind:value={() => field.state.value, field.handleChange}
-								placeholder="••••••••"
-								type="password"
-							/>
-						{/snippet}
-					</Form.Control>
-					<Form.FieldErrors />
-				{/snippet}
+			<Form.Field {form} name="confirmPassword">
+				<Form.Control>
+					{#snippet children({ props })}
+						<Form.Label>Confirm Password</Form.Label>
+						<Input
+							placeholder="••••••••"
+							type="password"
+							{...props}
+							bind:value={$formData.confirmPassword}
+						/>
+					{/snippet}
+				</Form.Control>
+				<Form.FieldErrors />
 			</Form.Field>
 			<Dialog.Footer>
 				<Button type="submit" form="user-create-form">Create</Button>

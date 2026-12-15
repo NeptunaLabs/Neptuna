@@ -1,17 +1,17 @@
 <script lang="ts">
-import type { ComponentProps } from 'svelte';
+import { Label as FormsnapLabel, type LabelProps } from 'formsnap';
 import { FieldLabel } from '#lib/components/ui/field/index.js';
-import { FormControlState } from './context.svelte.js';
+import type { WithoutChild } from '#lib/utils.js';
 
 let {
 	ref = $bindable(null),
 	children,
 	...restProps
-}: ComponentProps<typeof FieldLabel> = $props();
-
-const control = FormControlState.get();
+}: WithoutChild<LabelProps> = $props();
 </script>
 
-<FieldLabel bind:ref for={control.id} {...restProps}>
-	{@render children?.()}
-</FieldLabel>
+<FormsnapLabel bind:ref {...restProps}>
+	{#snippet child({ props })}
+		<FieldLabel {...props}> {@render children?.()} </FieldLabel>
+	{/snippet}
+</FormsnapLabel>

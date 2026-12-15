@@ -1,17 +1,20 @@
 <script lang="ts">
-import type { ComponentProps } from 'svelte';
+import {
+	type DescriptionProps,
+	Description as FormsnapDescription,
+} from 'formsnap';
 import { FieldDescription } from '#lib/components/ui/field/index.js';
-import { FormDescriptionState } from './context.svelte.js';
+import type { WithoutChild } from '#lib/utils.js';
 
 let {
 	ref = $bindable(null),
 	children,
 	...restProps
-}: ComponentProps<typeof FieldDescription> = $props();
-
-const description = FormDescriptionState.create();
+}: WithoutChild<DescriptionProps> = $props();
 </script>
 
-<FieldDescription bind:ref id={description.id} {...restProps}>
-	{@render children?.()}
-</FieldDescription>
+<FormsnapDescription bind:ref {...restProps}>
+	{#snippet child({ props })}
+		<FieldDescription {...props}> {@render children?.()} </FieldDescription>
+	{/snippet}
+</FormsnapDescription>

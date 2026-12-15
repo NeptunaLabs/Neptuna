@@ -1,13 +1,13 @@
 <script lang="ts">
-import { createForm } from '@tanstack/svelte-form';
 import { toast } from 'svelte-sonner';
+import { defaults, superForm } from 'sveltekit-superforms';
+import { zod4, zod4Client } from 'sveltekit-superforms/adapters';
 import { apiErrorMessage } from '#lib/api/error.ts';
 import {
 	createRolesCreate,
 	invalidateRolesGetAll,
 } from '#lib/api/generated/index.ts';
 import { RolesCreateBody } from '#lib/api/generated/neptunaBackend.zod.ts';
-import type { Permission } from '#lib/api/generated/schemas/permission.ts';
 import * as Dialog from '#lib/components/ui/dialog/index.ts';
 import * as Form from '#lib/components/ui/form/index.ts';
 import { queryClient } from '#lib/query.ts';
@@ -37,23 +37,23 @@ const roleCreateMutation = createRolesCreate(() => ({
 	},
 }));
 
-const form = createForm(() => ({
-	defaultValues: {
-		name: '',
-		description: '',
-		permissions: [],
-	} as {
-		name: string;
-		description?: string | null;
-		permissions: Permission[];
+const form = superForm(
+	defaults(
+		{ name: '', description: '', permissions: [] },
+		zod4(RolesCreateBody),
+	),
+	{
+		SPA: true,
+		validators: zod4Client(RolesCreateBody),
+		onUpdate: ({ form }) => {
+			if (form.valid) {
+				roleCreateMutation.mutate({ data: form.data });
+			}
+		},
 	},
-	validators: {
-		onSubmit: RolesCreateBody,
-	},
-	onSubmit: ({ value }) => {
-		roleCreateMutation.mutate({ data: value });
-	},
-}));
+);
+
+const { form: formData, enhance } = form;
 
 let { open = $bindable(false) }: { open?: boolean } = $props();
 </script>
@@ -72,50 +72,40 @@ let { open = $bindable(false) }: { open?: boolean } = $props();
 		<ErrorNotice error={errorMessage} />
 		<form
 			id="role-create-form"
-			onsubmit={(e) => {
-				e.preventDefault();
-				form.handleSubmit();
-			}}
+			method="POST"
+			use:enhance
 			class="flex flex-col gap-6"
 		>
-			<Form.Field of={form} name="name">
-				{#snippet children(field)}
-					<Form.Control>
-						{#snippet children({ props })}
-							<Form.Label>Name</Form.Label>
-							<Input
-								{...props}
-								bind:value={() => field.state.value, field.handleChange}
-								placeholder="Name"
-							/>
-						{/snippet}
-					</Form.Control>
-					<Form.FieldErrors />
-				{/snippet}
+			<Form.Field {form} name="name">
+				<Form.Control>
+					{#snippet children({ props })}
+						<Form.Label>Name</Form.Label>
+						<Input
+							placeholder="Role name"
+							{...props}
+							bind:value={$formData.name}
+						/>
+					{/snippet}
+				</Form.Control>
+				<Form.FieldErrors />
 			</Form.Field>
-			<Form.Field of={form} name="description">
-				{#snippet children(field)}
-					<Form.Control>
-						{#snippet children({ props })}
-							<Form.Label>Name</Form.Label>
-							<Input
-								{...props}
-								bind:value={() => field.state.value, field.handleChange}
-								placeholder="Description"
-							/>
-						{/snippet}
-					</Form.Control>
-					<Form.FieldErrors />
-				{/snippet}
+			<Form.Field {form} name="description">
+				<Form.Control>
+					{#snippet children({ props })}
+						<Form.Label>Description</Form.Label>
+						<Input
+							placeholder="What this role is for"
+							{...props}
+							bind:value={$formData.description}
+						/>
+					{/snippet}
+				</Form.Control>
+				<Form.FieldErrors />
 			</Form.Field>
-			<Form.Fieldset of={form} name="permissions">
-				{#snippet children(field)}
-					<Form.Legend>Permissions</Form.Legend>
-					<RolePermissionsPicker
-						bind:selected={() => field.state.value, field.handleChange}
-					/>
-					<Form.FieldErrors />
-				{/snippet}
+			<Form.Fieldset {form} name="permissions">
+				<Form.Legend>Permissions</Form.Legend>
+				<RolePermissionsPicker bind:selected={$formData.permissions} />
+				<Form.FieldErrors />
 			</Form.Fieldset>
 			<Dialog.Footer>
 				<Button type="submit" form="role-create-form">Create</Button>
