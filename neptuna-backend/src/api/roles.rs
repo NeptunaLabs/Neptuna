@@ -20,6 +20,7 @@ pub fn router() -> OpenApiRouter<AppState> {
 pub mod get {
     use axum::{Json, extract::State, response::IntoResponse};
     use neptuna_api::{error::ApiResponseError, role::Role, searchparams::SearchParams};
+    use neptuna_core::auth::roles::OWNER_ROLE;
     use neptuna_shared::permission::Permission;
     use serde::Serialize;
     use strum::IntoEnumIterator;
@@ -64,7 +65,11 @@ pub mod get {
         let total = state.auth.roles.count().await?;
 
         Ok(Json(RoleList {
-            roles: roles.into_iter().map(Role::from).collect::<Vec<_>>(),
+            roles: roles
+                .into_iter()
+                .filter(|role| role.name != OWNER_ROLE)
+                .map(Role::from)
+                .collect::<Vec<_>>(),
             total,
         }))
     }
@@ -258,7 +263,20 @@ pub mod patch {
         let role = state
             .auth
             .roles
-            .update(role_id, input.name, input.description, input.permissions)
+            .get_by_id(&role_id)
+            .await?
+            .ok_or(AppError::not_found("Role", role_id))?;
+
+        if role.system {
+            return Err(AppError::Conflict(
+                "You cannot update a system role".to_string(),
+            ));
+        }
+
+        let role = state
+            .auth
+            .roles
+            .update(&role.id, input.name, input.description, input.permissions)
             .await?;
 
         Ok(Json(Role::from(role)))

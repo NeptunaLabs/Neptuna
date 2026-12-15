@@ -30,7 +30,13 @@ impl Roles {
             (
                 ADMIN_ROLE,
                 "Full access to every resource, without managing roles and users.",
-                Permission::iter().collect(),
+                Permission::iter()
+                    .filter(|permission| {
+                        *permission != Permission::UsersUpdate
+                            && *permission != Permission::RolesCreate
+                            && *permission != Permission::RolesUpdate
+                    })
+                    .collect(),
             ),
             (
                 MEMBER_ROLE,
@@ -82,7 +88,7 @@ impl Roles {
 
     pub async fn update(
         &self,
-        id: String,
+        id: &str,
         name: Option<String>,
         description: Option<String>,
         permissions: Option<Vec<Permission>>,

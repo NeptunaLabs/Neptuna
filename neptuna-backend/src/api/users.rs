@@ -193,6 +193,7 @@ pub mod post {
 pub mod patch {
     use axum::{Json, extract::State, response::IntoResponse};
     use neptuna_api::{error::ApiResponseError, user::User};
+    use neptuna_core::auth::roles::OWNER_ROLE;
     use neptuna_shared::permission::Permission;
     use neptuna_utils::random::generate_random_secure_bytes;
     use serde::Deserialize;
@@ -219,8 +220,12 @@ pub mod patch {
 
         pub role_id: Option<String>,
 
-        #[validate(length(max = 128, message = "Password must be at least 8 characters long"))]
-        #[schema(max_length = 128)]
+        #[validate(length(
+            min = 8,
+            max = 128,
+            message = "Password must be at least 8 characters long"
+        ))]
+        #[schema(min_length = 8, max_length = 128)]
         pub password: Option<String>,
     }
 
@@ -250,6 +255,19 @@ pub mod patch {
     ) -> Result<impl IntoResponse, AppError> {
         session.require(Permission::UsersUpdate)?;
 
+        let user = state
+            .auth
+            .users
+            .get_by_id(&user_id)
+            .await?
+            .ok_or(AppError::not_found("User", &user_id))?;
+
+        if user.role.name == OWNER_ROLE && session.user.id != user.id {
+            return Err(AppError::Conflict(
+                "Only users with the Owner role can update their own user data".to_string(),
+            ));
+        }
+
         let password_hash_salt = if let Some(password) = input.password {
             let password_salt = generate_random_secure_bytes(32);
             let password_hash = state
@@ -267,7 +285,7 @@ pub mod patch {
             .auth
             .users
             .update(
-                &user_id,
+                &user.id,
                 input.username,
                 input.email,
                 input.role_id,
@@ -284,6 +302,7 @@ pub mod patch {
 pub mod delete {
     use axum::{extract::State, http::StatusCode, response::IntoResponse};
     use neptuna_api::error::ApiResponseError;
+    use neptuna_core::auth::roles::OWNER_ROLE;
     use neptuna_shared::permission::Permission;
 
     use crate::{
@@ -315,7 +334,26 @@ pub mod delete {
     ) -> Result<impl IntoResponse, AppError> {
         session.require(Permission::UsersDelete)?;
 
-        state.auth.users.delete(&user_id).await?;
+        let user = state
+            .auth
+            .users
+            .get_by_id(&user_id)
+            .await?
+            .ok_or(AppError::not_found("User", user_id))?;
+
+        if session.user.id == user.id {
+            return Err(AppError::Conflict(
+                "You cannot delete your own account".to_string(),
+            ));
+        }
+
+        if user.role.name == OWNER_ROLE {
+            return Err(AppError::Conflict(
+                "You cannot delete a user with the Owner role".to_string(),
+            ));
+        }
+
+        state.auth.users.delete(&user.id).await?;
 
         Ok(StatusCode::NO_CONTENT)
     }
