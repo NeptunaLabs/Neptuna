@@ -168,7 +168,6 @@ pub mod post {
             .await?;
 
         let role = state
-            .auth
             .roles
             .get_by_id(&input.role_id)
             .await?
@@ -193,7 +192,7 @@ pub mod post {
 pub mod patch {
     use axum::{Json, extract::State, response::IntoResponse};
     use neptuna_api::{error::ApiResponseError, user::User};
-    use neptuna_core::auth::roles::OWNER_ROLE;
+    use neptuna_core::roles::roles::OWNER_ROLE;
     use neptuna_shared::permission::Permission;
     use neptuna_utils::random::generate_random_secure_bytes;
     use serde::Deserialize;
@@ -302,7 +301,7 @@ pub mod patch {
 pub mod delete {
     use axum::{extract::State, http::StatusCode, response::IntoResponse};
     use neptuna_api::error::ApiResponseError;
-    use neptuna_core::auth::roles::OWNER_ROLE;
+    use neptuna_core::roles::roles::OWNER_ROLE;
     use neptuna_shared::permission::Permission;
 
     use crate::{

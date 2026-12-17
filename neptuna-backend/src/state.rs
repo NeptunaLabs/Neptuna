@@ -1,6 +1,7 @@
 use neptuna_core::{
     auth::{auth::Auth, error::AuthError},
     organizations::{error::OrganizationsError, organizations::Organizations},
+    roles::roles::Roles,
     settings::settings::Settings,
 };
 use thiserror::Error;
@@ -30,6 +31,7 @@ pub struct AppState {
     pub db: toasty::Db,
     pub config: Config,
     pub auth: Auth,
+    pub roles: Roles,
     pub organizations: Organizations,
     pub settings: Settings,
 }
@@ -48,7 +50,9 @@ impl AppState {
 
         let auth = Auth::new(db.clone()).await?;
 
-        auth.roles
+        let roles = Roles::new(db.clone());
+
+        roles
             .sync_system_roles()
             .await
             .map_err(StartupError::Roles)?;
@@ -65,6 +69,7 @@ impl AppState {
             db,
             config,
             auth,
+            roles,
             organizations,
             settings,
         })

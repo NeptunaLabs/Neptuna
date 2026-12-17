@@ -7,7 +7,9 @@ use axum::{
 };
 use data_encoding::HEXLOWER;
 use neptuna_api::error::{ApiResponseError, ApiValidationErrorField, ErrorResponse};
-use neptuna_core::{auth::error::AuthError, organizations::error::OrganizationsError};
+use neptuna_core::{
+    auth::error::AuthError, organizations::error::OrganizationsError, roles::error::RolesError,
+};
 use neptuna_utils::random::generate_random_secure_bytes;
 use thiserror::Error;
 use time::error::ComponentRange;
@@ -41,13 +43,16 @@ pub enum AppError {
     #[error("Validation failed")]
     Validation(#[from] ValidationErrors),
 
-    #[error("{0}")]
+    #[error(transparent)]
     Auth(#[from] AuthError),
 
-    #[error("{0}")]
+    #[error(transparent)]
+    Roles(#[from] RolesError),
+
+    #[error(transparent)]
     Organizations(#[from] OrganizationsError),
 
-    #[error("{0}")]
+    #[error(transparent)]
     Database(#[from] toasty::Error),
 }
 
@@ -142,6 +147,7 @@ impl ErrorResponse for AppError {
             }
             AppError::Auth(error) => error.status(),
             AppError::Organizations(error) => error.status(),
+            AppError::Roles(error) => error.status(),
         }
     }
 
@@ -158,6 +164,7 @@ impl ErrorResponse for AppError {
             }
             AppError::Auth(error) => error.code(),
             AppError::Organizations(error) => error.code(),
+            AppError::Roles(error) => error.code(),
         }
     }
 
@@ -174,6 +181,7 @@ impl ErrorResponse for AppError {
             }
             AppError::Auth(error) => error.message(),
             AppError::Organizations(error) => error.message(),
+            AppError::Roles(error) => error.message(),
         }
     }
 }

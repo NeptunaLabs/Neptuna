@@ -20,7 +20,7 @@ pub fn router() -> OpenApiRouter<AppState> {
 pub mod get {
     use axum::{Json, extract::State, response::IntoResponse};
     use neptuna_api::{error::ApiResponseError, role::Role, searchparams::SearchParams};
-    use neptuna_core::auth::roles::OWNER_ROLE;
+    use neptuna_core::roles::roles::OWNER_ROLE;
     use neptuna_shared::permission::Permission;
     use serde::Serialize;
     use strum::IntoEnumIterator;
@@ -60,9 +60,9 @@ pub mod get {
     ) -> Result<impl IntoResponse, AppError> {
         session.require(Permission::RolesRead)?;
 
-        let roles = state.auth.roles.paginate(&params).await?;
+        let roles = state.roles.paginate(&params).await?;
 
-        let total = state.auth.roles.count().await?;
+        let total = state.roles.count().await?;
 
         Ok(Json(RoleList {
             roles: roles
@@ -97,7 +97,6 @@ pub mod get {
         session.require(Permission::RolesRead)?;
 
         let role = state
-            .auth
             .roles
             .get_by_id(&role_id)
             .await?
@@ -196,7 +195,6 @@ pub mod post {
         session.require(Permission::RolesCreate)?;
 
         let role = state
-            .auth
             .roles
             .create(input.name, input.description, input.permissions)
             .await?;
@@ -261,7 +259,6 @@ pub mod patch {
         session.require(Permission::RolesUpdate)?;
 
         let role = state
-            .auth
             .roles
             .get_by_id(&role_id)
             .await?
@@ -274,7 +271,6 @@ pub mod patch {
         }
 
         let role = state
-            .auth
             .roles
             .update(&role.id, input.name, input.description, input.permissions)
             .await?;
@@ -319,7 +315,6 @@ pub mod delete {
         session.require(Permission::RolesDelete)?;
 
         let role = state
-            .auth
             .roles
             .get_by_id(&role_id)
             .await?
@@ -339,7 +334,7 @@ pub mod delete {
             )));
         }
 
-        state.auth.roles.delete(&role.id).await?;
+        state.roles.delete(&role.id).await?;
 
         Ok(StatusCode::NO_CONTENT)
     }

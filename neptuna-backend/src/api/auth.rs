@@ -67,10 +67,12 @@ pub mod post {
     use axum::{Extension, Json, extract::State, http::StatusCode, response::IntoResponse};
     use axum_extra::extract::CookieJar;
     use neptuna_api::{error::ApiResponseError, user::User};
-    use neptuna_core::auth::{
-        cookies::{set_auth_session_token_cookie, set_blank_auth_session_token_cookie},
-        error::AuthError,
-        roles::{MEMBER_ROLE, OWNER_ROLE},
+    use neptuna_core::{
+        auth::{
+            cookies::{set_auth_session_token_cookie, set_blank_auth_session_token_cookie},
+            error::AuthError,
+        },
+        roles::roles::{MEMBER_ROLE, OWNER_ROLE},
     };
     use neptuna_utils::random::generate_random_secure_bytes;
     use serde::Deserialize;
@@ -146,7 +148,6 @@ pub mod post {
         };
 
         let role = state
-            .auth
             .roles
             .get_by_name(role_name)
             .await?
