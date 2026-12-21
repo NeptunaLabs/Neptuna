@@ -235,7 +235,7 @@ importers:
         version: 4.3.5(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
       '@tanstack/svelte-query':
         specifier: ^6.4.7
-        version: 6.4.10(svelte@5.61.1)
+        version: 6.4.11(svelte@5.61.1)
       '@types/node':
         specifier: ^26
         version: 26.6.12
@@ -259,7 +259,7 @@ importers:
         version: 1.1.0(svelte@5.61.1)
       orval:
         specifier: ^8.53.0
-        version: 8.53.0(@tanstack/svelte-query@6.4.10(svelte@5.61.1))(effect@3.22.6)(valibot@1.6.0(typescript@6.0.3))(zod@4.6.7)
+        version: 8.53.0(@tanstack/svelte-query@6.4.11(svelte@5.61.1))(effect@3.22.6)(valibot@1.6.0(typescript@6.0.3))(zod@4.6.7)
       shadcn-svelte:
         specifier: ^1.8.2
         version: 1.8.2(svelte@5.61.1)
@@ -1143,11 +1143,11 @@ packages:
     peerDependencies:
       vite: ^5.2.0 || ^6 || ^7 || ^8
 
-  '@tanstack/query-core@5.108.7':
-    resolution: {integrity: sha512-xtKF9iDnfshAv9PCytGLAjt7CmZASPhDLa+7CacrrvvAo4ZEMyIlYxM0hcXHsWjoMzbLuPlqcgungQibpaDsyA==}
+  '@tanstack/query-core@5.108.8':
+    resolution: {integrity: sha512-oApytzRNEEVTo+dA+a0vWyhFyQ5ohCo/4en6mSbm6pAdfB1jt2UAlIndfQXdaIyiup9RC8c5kd7UoRzQqQWUkQ==}
 
-  '@tanstack/svelte-query@6.4.10':
-    resolution: {integrity: sha512-XzbU1TD1MNK6uee2/QmxbI+TFQAJhICqhSMzUnB5gXVwCmneuaa1LO8EQTzEF5HYNjAdpdkOlzFaw9giTtDB6Q==}
+  '@tanstack/svelte-query@6.4.11':
+    resolution: {integrity: sha512-CPb0RDKtlVqFaDLdw2SLMXvyXWX+9BqKO4j3uvdosnuHNS1LiZoy17P1YE+F0Uo9r87VBNWechgR+r/kTQOQrQ==}
     peerDependencies:
       svelte: ^5.25.0
 
@@ -2441,12 +2441,12 @@ snapshots:
       - '@faker-js/faker'
       - '@modelcontextprotocol/server'
 
-  '@orval/query@8.53.0(@tanstack/svelte-query@6.4.10(svelte@5.61.1))':
+  '@orval/query@8.53.0(@tanstack/svelte-query@6.4.11(svelte@5.61.1))':
     dependencies:
       '@orval/core': 8.53.0
       '@orval/fetch': 8.53.0
     optionalDependencies:
-      '@tanstack/svelte-query': 6.4.10(svelte@5.61.1)
+      '@tanstack/svelte-query': 6.4.11(svelte@5.61.1)
     transitivePeerDependencies:
       - '@faker-js/faker'
       - '@modelcontextprotocol/server'
@@ -2790,11 +2790,11 @@ snapshots:
       tailwindcss: 4.3.5
       vite: 8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)
 
-  '@tanstack/query-core@5.108.7': {}
+  '@tanstack/query-core@5.108.8': {}
 
-  '@tanstack/svelte-query@6.4.10(svelte@5.61.1)':
+  '@tanstack/svelte-query@6.4.11(svelte@5.61.1)':
     dependencies:
-      '@tanstack/query-core': 5.108.7
+      '@tanstack/query-core': 5.108.8
       svelte: 5.61.1
 
   '@turbo/darwin-64@2.11.17':
@@ -3356,7 +3356,7 @@ snapshots:
 
   obug@3.0.0: {}
 
-  orval@8.53.0(@tanstack/svelte-query@6.4.10(svelte@5.61.1))(effect@3.22.6)(valibot@1.6.0(typescript@6.0.3))(zod@4.6.7):
+  orval@8.53.0(@tanstack/svelte-query@6.4.11(svelte@5.61.1))(effect@3.22.6)(valibot@1.6.0(typescript@6.0.3))(zod@4.6.7):
     dependencies:
       '@commander-js/extra-typings': 15.1.0(commander@15.1.0)
       '@orval/angular': 8.53.0
@@ -3368,7 +3368,7 @@ snapshots:
       '@orval/mcp': 8.53.0(zod@4.6.7)
       '@orval/mock': 8.53.0
       '@orval/pinia-colada': 8.53.0
-      '@orval/query': 8.53.0(@tanstack/svelte-query@6.4.10(svelte@5.61.1))
+      '@orval/query': 8.53.0(@tanstack/svelte-query@6.4.11(svelte@5.61.1))
       '@orval/solid-start': 8.53.0
       '@orval/swr': 8.53.0
       '@orval/valibot': 8.53.0(valibot@1.6.0(typescript@6.0.3))
