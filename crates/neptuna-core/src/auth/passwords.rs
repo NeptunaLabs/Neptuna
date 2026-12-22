@@ -56,10 +56,6 @@ impl Passwords {
     ) -> Result<bool, AuthError> {
         let hash = self.hash_password(password, salt).await?;
 
-        if !constant_time_eq(password_hash, &hash) {
-            return Ok(false);
-        }
-
-        Ok(true)
+        Ok(constant_time_eq(password_hash, &hash))
     }
 }
