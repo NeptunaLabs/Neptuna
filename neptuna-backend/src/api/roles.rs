@@ -139,7 +139,6 @@ pub mod post {
 
     use axum::{Json, extract::State, response::IntoResponse};
     use neptuna_api::{error::ApiResponseError, role::Role};
-    use neptuna_core::auth::error::AuthError;
     use neptuna_shared::permission::Permission;
     use serde::Deserialize;
     use utoipa::ToSchema;
@@ -150,6 +149,7 @@ pub mod post {
         error::AppError,
         extractors::{auth::ProtectedAuth, input::Input},
         state::AppState,
+        utils::permissions::ensure_permissions_allowed,
     };
 
     #[derive(Deserialize, Validate, ToSchema)]
@@ -192,22 +192,19 @@ pub mod post {
     ) -> Result<impl IntoResponse, AppError> {
         auth.require(Permission::RolesCreate)?;
 
-        // todo: maybe move this to the auth extractor?
-        let allowed_permissions = auth.permissions();
+        ensure_permissions_allowed(input.permissions.iter().cloned(), auth.permissions())?;
 
-        let requested_permissions: HashSet<Permission> =
-            input.permissions.clone().into_iter().collect();
+        let mut seen = HashSet::new();
 
-        if let Some(missing) = requested_permissions
-            .difference(&allowed_permissions)
-            .next()
-        {
-            return Err(AuthError::MissingPermission(*missing).into());
-        }
+        let permissions: Vec<_> = input
+            .permissions
+            .into_iter()
+            .filter(|permission| seen.insert(*permission))
+            .collect();
 
         let role = state
             .roles
-            .create(input.name, input.description, input.permissions)
+            .create(input.name, input.description, permissions)
             .await?;
 
         Ok(Json(Role::from(role)))
@@ -219,7 +216,6 @@ pub mod patch {
 
     use axum::{Json, extract::State, response::IntoResponse};
     use neptuna_api::{error::ApiResponseError, role::Role};
-    use neptuna_core::auth::error::AuthError;
     use neptuna_shared::permission::Permission;
     use serde::Deserialize;
     use utoipa::ToSchema;
@@ -230,12 +226,18 @@ pub mod patch {
         error::AppError,
         extractors::{auth::ProtectedAuth, input::Input, path::Path},
         state::AppState,
+        utils::permissions::ensure_permissions_allowed,
     };
 
     #[derive(Deserialize, Validate, ToSchema)]
+    #[serde(rename_all = "camelCase")]
     pub struct RoleUpdateRequest {
-        #[validate(length(max = 20, message = "Role name must be at least 20 characters long"))]
-        #[schema(max_length = 20)]
+        #[validate(length(
+            min = 1,
+            max = 20,
+            message = "Role name must be between 1 and 20 characters long"
+        ))]
+        #[schema(min_length = 1, max_length = 20)]
         pub name: Option<String>,
 
         #[validate(length(max = 120, message = "Role description cannot exceed 120 characters"))]
@@ -272,29 +274,34 @@ pub mod patch {
     ) -> Result<impl IntoResponse, AppError> {
         auth.require(Permission::RolesUpdate)?;
 
-        let allowed_permissions = auth.permissions();
-
-        if let Some(requested_permissions) = input.permissions.clone() {
-            let requested_permissions: HashSet<Permission> =
-                requested_permissions.into_iter().collect();
-
-            if let Some(missing) = requested_permissions
-                .difference(&allowed_permissions)
-                .next()
-            {
-                return Err(AuthError::MissingPermission(*missing).into());
-            }
-        }
-
         let role = state
             .roles
             .get_by_id(&role_id)
             .await?
-            .ok_or(AppError::not_found("Role", role_id))?;
+            .ok_or_else(|| AppError::not_found("Role", &role_id))?;
+
+        if let Some(requested_permissions) = &input.permissions {
+            ensure_permissions_allowed(requested_permissions.iter().cloned(), auth.permissions())?;
+        }
+
+        let name = input.name.map(|name| name.trim().to_owned());
+
+        if name.as_ref().is_some_and(String::is_empty) {
+            return Err(AppError::Conflict("Role name cannot be empty".to_string()));
+        }
+
+        let permissions = input.permissions.map(|permissions| {
+            let mut seen = HashSet::new();
+
+            permissions
+                .into_iter()
+                .filter(|permission| seen.insert(*permission))
+                .collect::<Vec<_>>()
+        });
 
         let role = state
             .roles
-            .update(&role.id, input.name, input.description, input.permissions)
+            .update(&role.id, name, input.description, permissions)
             .await?;
 
         Ok(Json(Role::from(role)))
@@ -339,11 +346,9 @@ pub mod delete {
             .roles
             .get_by_id(&role_id)
             .await?
-            .ok_or(AppError::not_found("Role", role_id))?;
+            .ok_or_else(|| AppError::not_found("Role", &role_id))?;
 
-        // technically this is useless cuz the other one would throw lower
-        // but it looks cool and users have a nice message
-        if let Some(user_role) = auth.user.role
+        if let Some(user_role) = &auth.user.role
             && user_role.id == role.id
         {
             return Err(AppError::Conflict(

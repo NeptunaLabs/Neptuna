@@ -102,7 +102,6 @@ pub mod post {
     use axum::{Json, extract::State, response::IntoResponse};
     use jiff::Timestamp;
     use neptuna_api::{api_key::ApiKeyWithToken, error::ApiResponseError};
-    use neptuna_core::auth::error::AuthError;
     use neptuna_shared::permission::Permission;
     use neptuna_utils::expiration::validate_expiration;
     use serde::Deserialize;
@@ -118,11 +117,12 @@ pub mod post {
             path::Path,
         },
         state::AppState,
+        utils::permissions::ensure_permissions_allowed,
     };
 
     #[derive(Deserialize, Validate, ToSchema)]
     #[serde(rename_all = "camelCase")]
-    pub struct APIKeyCreateRequest {
+    pub struct ApiKeyCreateRequest {
         #[validate(length(
             min = 1,
             max = 20,
@@ -145,14 +145,14 @@ pub mod post {
             function = "validate_expiration",
             message = "Expiration must be one of: 30, 60, or 90"
         ))]
-        pub expires_at: Option<i64>,
+        pub expires_in: Option<i64>,
     }
 
     #[utoipa::path(
         post,
         path = "/api/api-keys",
         operation_id = "apiKeysCreate",
-        request_body = APIKeyCreateRequest,
+        request_body = ApiKeyCreateRequest,
         responses(
             (status = OK, body = ApiKeyWithToken),
             (status = BAD_REQUEST, body = ApiResponseError),
@@ -166,24 +166,22 @@ pub mod post {
     pub async fn create(
         State(state): State<AppState>,
         auth: ProtectedAuth,
-        Input(input): Input<APIKeyCreateRequest>,
+        Input(input): Input<ApiKeyCreateRequest>,
     ) -> Result<impl IntoResponse, AppError> {
         auth.require(Permission::ApiKeysCreate)?;
 
-        let allowed_permissions = auth.permissions();
+        ensure_permissions_allowed(input.permissions.iter().cloned(), auth.permissions())?;
 
-        let requested_permissions: HashSet<Permission> =
-            input.permissions.clone().into_iter().collect();
+        let mut seen = HashSet::new();
 
-        if let Some(missing) = requested_permissions
-            .difference(&allowed_permissions)
-            .next()
-        {
-            return Err(AuthError::MissingPermission(*missing).into());
-        }
+        let permissions: Vec<_> = input
+            .permissions
+            .into_iter()
+            .filter(|permission| seen.insert(*permission))
+            .collect();
 
         // todo: maybe allow any timestamp?
-        let expires_at = input.expires_at.and_then(|days| {
+        let expires_at = input.expires_in.and_then(|days| {
             Timestamp::now()
                 .checked_add(jiff::SignedDuration::from_hours(days * 24))
                 .ok()
@@ -195,7 +193,7 @@ pub mod post {
                 auth.user.id,
                 input.name,
                 input.description,
-                input.permissions,
+                permissions,
                 expires_at,
             )
             .await?;
@@ -233,7 +231,13 @@ pub mod post {
             ));
         }
 
-        let api_key = state.api_keys.reset_token(&api_key_id).await?;
+        let api_key = state
+            .api_keys
+            .get_by_id(&api_key_id)
+            .await?
+            .ok_or_else(|| AppError::not_found("API key", &api_key_id))?;
+
+        let api_key = state.api_keys.reset_token(&api_key.id).await?;
 
         Ok(Json(ApiKeyWithToken::from(api_key)))
     }
@@ -245,7 +249,6 @@ pub mod patch {
     use axum::{Json, extract::State, response::IntoResponse};
     use jiff::Timestamp;
     use neptuna_api::{api_key::ApiKey, error::ApiResponseError};
-    use neptuna_core::auth::error::AuthError;
     use neptuna_shared::permission::Permission;
     use neptuna_utils::expiration::validate_expiration;
     use serde::Deserialize;
@@ -257,11 +260,12 @@ pub mod patch {
         error::AppError,
         extractors::{auth::ProtectedAuth, input::Input, path::Path},
         state::AppState,
+        utils::permissions::ensure_permissions_allowed,
     };
 
     #[derive(Deserialize, Validate, ToSchema)]
     #[serde(rename_all = "camelCase")]
-    pub struct APIKeyUpdateRequest {
+    pub struct ApiKeyUpdateRequest {
         #[validate(length(max = 20, message = "API Key name cannot exceed 20 characters long"))]
         #[schema(max_length = 20)]
         pub name: Option<String>,
@@ -280,14 +284,14 @@ pub mod patch {
             function = "validate_expiration",
             message = "Expiration must be one of: 30, 60, or 90"
         ))]
-        pub expires_at: Option<i64>,
+        pub expires_in: Option<i64>,
     }
 
     #[utoipa::path(
         patch,
         path = "/api/api-keys/{api_key_id}",
         operation_id = "apiKeysUpdate",
-        request_body = APIKeyUpdateRequest,
+        request_body = ApiKeyUpdateRequest,
         params(
             ("api_key_id" = String, description = "The API Key ID")
         ),
@@ -305,25 +309,32 @@ pub mod patch {
         State(state): State<AppState>,
         auth: ProtectedAuth,
         Path(api_key_id): Path<String>,
-        Input(input): Input<APIKeyUpdateRequest>,
+        Input(input): Input<ApiKeyUpdateRequest>,
     ) -> Result<impl IntoResponse, AppError> {
         auth.require(Permission::ApiKeysUpdate)?;
 
-        let allowed_permissions = auth.permissions();
-
-        if let Some(requested_permissions) = input.permissions.clone() {
-            let requested_permissions: HashSet<Permission> =
-                requested_permissions.into_iter().collect();
-
-            if let Some(missing) = requested_permissions
-                .difference(&allowed_permissions)
-                .next()
-            {
-                return Err(AuthError::MissingPermission(*missing).into());
-            }
+        if let Some(requested_permissions) = &input.permissions {
+            ensure_permissions_allowed(requested_permissions.iter().cloned(), auth.permissions())?;
         }
 
-        let expires_at = input.expires_at.and_then(|days| {
+        let name = input.name.map(|name| name.trim().to_owned());
+
+        if name.as_ref().is_some_and(String::is_empty) {
+            return Err(AppError::Conflict(
+                "API key name cannot be empty".to_string(),
+            ));
+        }
+
+        let permissions = input.permissions.map(|permissions| {
+            let mut seen = HashSet::new();
+
+            permissions
+                .into_iter()
+                .filter(|permission| seen.insert(*permission))
+                .collect::<Vec<_>>()
+        });
+
+        let expires_at = input.expires_in.and_then(|days| {
             Timestamp::now()
                 .checked_add(jiff::SignedDuration::from_hours(days * 24))
                 .ok()
@@ -333,9 +344,9 @@ pub mod patch {
             .api_keys
             .update(
                 &api_key_id,
-                input.name,
+                name,
                 input.description,
-                input.permissions,
+                permissions,
                 expires_at,
             )
             .await?;
@@ -393,7 +404,7 @@ pub mod delete {
             .api_keys
             .get_by_id(&api_key_id)
             .await?
-            .ok_or(AppError::not_found("API Key", api_key_id))?;
+            .ok_or_else(|| AppError::not_found("API key", &api_key_id))?;
 
         state.api_keys.invalidate(&api_key.id).await?;
 

@@ -63,7 +63,7 @@ const form = superForm(
 					data: {
 						...form.data,
 						permissions,
-						expiresAt: expirationDisabled ? null : form.data.expiresAt,
+						expiresIn: expirationDisabled ? null : form.data.expiresIn,
 					},
 				});
 			}
@@ -120,12 +120,12 @@ let { open = $bindable(false), apiKey }: { open?: boolean; apiKey: ApiKey } =
 			</Form.Field>
 			<div class="flex flex-col gap-3">
 				{#if !expirationDisabled}
-					<Form.Field {form} name="expiresAt">
+					<Form.Field {form} name="expiresIn">
 						<Form.Control>
 							{#snippet children({ props })}
 								<Form.Label>Expiration</Form.Label>
 								<ApiKeyExpirationSelect
-									bind:value={$formData.expiresAt}
+									bind:value={$formData.expiresIn}
 									{...props}
 								/>
 							{/snippet}

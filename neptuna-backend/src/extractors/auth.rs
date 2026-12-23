@@ -1,6 +1,7 @@
 use std::collections::HashSet;
 
 use axum::{extract::FromRequestParts, http::request::Parts};
+
 use neptuna_api::{session::Session, user::User};
 use neptuna_core::auth::error::AuthError;
 use neptuna_shared::permission::Permission;
@@ -133,35 +134,17 @@ pub struct ProtectedAuth {
     pub credentials: AuthCredentials,
     pub ip: Option<String>,
     pub user_agent: Option<String>,
+
+    effective_permissions: HashSet<Permission>,
 }
 
 impl ProtectedAuth {
     pub fn has(&self, permission: Permission) -> bool {
-        let permissions = match &self.user.role {
-            Some(role) => role.permissions.clone(),
-            None if self.user.owner => Permission::owner(),
-            None => Permission::member(),
-        };
-
-        if !permissions.contains(&permission) {
-            return false;
-        }
-
-        match &self.credentials {
-            AuthCredentials::User { .. } => true,
-            AuthCredentials::ApiKey { permissions, .. } => permissions.contains(&permission),
-        }
+        self.effective_permissions.contains(&permission)
     }
 
-    pub fn permissions(&self) -> HashSet<Permission> {
-        match &self.credentials {
-            AuthCredentials::User { .. } => match &self.user.role {
-                Some(role) => role.permissions.clone(),
-                None if self.user.owner => Permission::owner(),
-                None => Permission::member(),
-            },
-            AuthCredentials::ApiKey { permissions, .. } => permissions.iter().cloned().collect(),
-        }
+    pub fn permissions(&self) -> &HashSet<Permission> {
+        &self.effective_permissions
     }
 
     pub fn require(&self, permission: Permission) -> Result<(), AppError> {
@@ -181,7 +164,9 @@ impl ProtectedAuth {
 
     pub fn require_api_key(&self) -> Result<(&str, &[Permission]), AppError> {
         match &self.credentials {
-            AuthCredentials::ApiKey { id, permissions } => Ok((id, permissions)),
+            AuthCredentials::ApiKey { id, permissions } => {
+                Ok((id.as_str(), permissions.as_slice()))
+            }
             AuthCredentials::User { .. } => Err(AuthError::InvalidAuthMethod.into()),
         }
     }
@@ -192,6 +177,14 @@ impl ProtectedAuth {
 
     pub fn is_session(&self) -> bool {
         matches!(self.credentials, AuthCredentials::User { .. })
+    }
+
+    pub fn ip(&self) -> Option<&str> {
+        self.ip.as_deref()
+    }
+
+    pub fn user_agent(&self) -> Option<&str> {
+        self.user_agent.as_deref()
     }
 }
 
@@ -206,11 +199,31 @@ where
 
         let identity = auth.identity.ok_or(AuthError::InvalidSession)?;
 
+        let user_permissions = match &identity.user.role {
+            Some(role) => role.permissions.clone(),
+            None if identity.user.owner => Permission::owner(),
+            None => Permission::member(),
+        };
+
+        let effective_permissions = match &identity.credentials {
+            AuthCredentials::User { .. } => user_permissions,
+
+            AuthCredentials::ApiKey { permissions, .. } => {
+                let key_permissions: HashSet<Permission> = permissions.iter().cloned().collect();
+
+                user_permissions
+                    .intersection(&key_permissions)
+                    .cloned()
+                    .collect()
+            }
+        };
+
         Ok(Self {
             user: identity.user,
             credentials: identity.credentials,
             ip: auth.ip,
             user_agent: auth.user_agent,
+            effective_permissions,
         })
     }
 }

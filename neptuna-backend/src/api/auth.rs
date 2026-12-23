@@ -130,6 +130,10 @@ pub mod post {
     ) -> Result<impl IntoResponse, AppError> {
         auth.require_anonymous()?;
 
+        if !state.settings.registration_open().await? {
+            return Err(AppError::Forbidden("Registration is disabled".to_string()));
+        }
+
         let password_salt = generate_random_secure_bytes(32);
         let password_hash = state
             .auth

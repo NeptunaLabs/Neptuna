@@ -112,6 +112,7 @@ pub mod post {
         error::AppError,
         extractors::{auth::ProtectedAuth, input::Input},
         state::AppState,
+        utils::permissions::ensure_permissions_allowed,
     };
 
     #[derive(ToSchema, Deserialize, Validate)]
@@ -151,31 +152,36 @@ pub mod post {
         ),
         tag = USERS_TAG,
     )]
+
     pub async fn create(
         State(state): State<AppState>,
         auth: ProtectedAuth,
         Input(input): Input<UserCreateRequest>,
     ) -> Result<impl IntoResponse, AppError> {
         auth.require(Permission::UsersCreate)?;
-        let _ = auth.require_session()?;
+
+        let role_id = match input.role_id {
+            Some(id) => {
+                let role = state
+                    .roles
+                    .get_by_id(&id)
+                    .await?
+                    .ok_or_else(|| AppError::not_found("Role", &id))?;
+
+                ensure_permissions_allowed(role.permissions.iter().cloned(), auth.permissions())?;
+
+                Some(role.id)
+            }
+            None => None,
+        };
 
         let password_salt = generate_random_secure_bytes(32);
+
         let password_hash = state
             .auth
             .passwords
             .hash_password(input.password.as_bytes(), &password_salt)
             .await?;
-
-        let role_id = match input.role_id {
-            Some(id) => state
-                .roles
-                .get_by_id(&id)
-                .await?
-                .map(Some)
-                .ok_or(AppError::not_found("Role", id))?
-                .map(|role| role.id),
-            None => None,
-        };
 
         let user = state
             .auth
@@ -207,6 +213,7 @@ pub mod patch {
         error::AppError,
         extractors::{auth::ProtectedAuth, input::Input, path::Path},
         state::AppState,
+        utils::permissions::ensure_permissions_allowed,
     };
 
     #[derive(Deserialize, Validate, ToSchema)]
@@ -256,53 +263,71 @@ pub mod patch {
         Input(input): Input<UserUpdateRequest>,
     ) -> Result<impl IntoResponse, AppError> {
         auth.require(Permission::UsersUpdate)?;
-        let _ = auth.require_session()?;
+        auth.require_session()?;
 
         let user = state
             .auth
             .users
             .get_by_id(&user_id)
             .await?
-            .ok_or(AppError::not_found("User", &user_id))?;
+            .ok_or_else(|| AppError::not_found("User", &user_id))?;
 
         if user.owner && auth.user.id != user.id {
             return Err(AppError::Conflict(
-                "Only users with the Owner role can update their own user data".to_string(),
+                "Only the owner can update the owner account".to_string(),
             ));
         }
 
         if user.owner && input.role_id.is_some() {
             return Err(AppError::Conflict(
-                "Users with the Owner role cannot have their role changed".to_string(),
+                "The owner account cannot have its role changed".to_string(),
             ));
         }
 
-        let password_hash_salt = if let Some(password) = input.password {
-            let password_salt = generate_random_secure_bytes(32);
-            let password_hash = state
-                .auth
-                .passwords
-                .hash_password(password.as_bytes(), &password_salt)
-                .await?;
+        let role_id = match input.role_id {
+            Some(id) => {
+                let role = state
+                    .roles
+                    .get_by_id(&id)
+                    .await?
+                    .ok_or_else(|| AppError::not_found("Role", &id))?;
 
-            Some((password_hash, password_salt))
-        } else {
-            None
+                ensure_permissions_allowed(role.permissions.iter().cloned(), auth.permissions())?;
+
+                Some(role.id)
+            }
+            None => None,
         };
+
+        let password_changed = input.password.is_some();
+
+        let password_hash_salt = match input.password {
+            Some(password) => {
+                let password_salt = generate_random_secure_bytes(32);
+
+                let password_hash = state
+                    .auth
+                    .passwords
+                    .hash_password(password.as_bytes(), &password_salt)
+                    .await?;
+
+                Some((password_hash, password_salt))
+            }
+            None => None,
+        };
+
+        let username = input.username.map(|value| value.trim().to_owned());
+        let email = input.email.map(|value| value.trim().to_owned());
 
         let user = state
             .auth
             .users
-            .update(
-                &user.id,
-                input.username,
-                input.email,
-                input.role_id,
-                password_hash_salt,
-            )
+            .update(&user.id, username, email, role_id, password_hash_salt)
             .await?;
 
-        state.auth.sessions.invalidate_all(&user.id).await?;
+        if password_changed {
+            state.auth.sessions.invalidate_all(&user.id).await?;
+        }
 
         Ok(Json(User::from(user)))
     }
@@ -341,14 +366,14 @@ pub mod delete {
         Path(user_id): Path<String>,
     ) -> Result<impl IntoResponse, AppError> {
         auth.require(Permission::UsersDelete)?;
-        let _ = auth.require_session()?;
+        auth.require_session()?;
 
         let user = state
             .auth
             .users
             .get_by_id(&user_id)
             .await?
-            .ok_or(AppError::not_found("User", user_id))?;
+            .ok_or_else(|| AppError::not_found("User", &user_id))?;
 
         if auth.user.id == user.id {
             return Err(AppError::Conflict(
@@ -358,9 +383,11 @@ pub mod delete {
 
         if user.owner {
             return Err(AppError::Conflict(
-                "You cannot delete a user with the Owner role".to_string(),
+                "You cannot delete the owner account".to_string(),
             ));
         }
+
+        state.auth.sessions.invalidate_all(&user.id).await?;
 
         state.auth.users.delete(&user.id).await?;
 

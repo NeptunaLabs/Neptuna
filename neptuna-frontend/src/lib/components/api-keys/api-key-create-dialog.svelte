@@ -47,7 +47,7 @@ const apiKeyCreateMutation = createApiKeysCreate(() => ({
 
 const form = superForm(
 	defaults(
-		{ name: '', description: '', permissions: [], expiresAt: null },
+		{ name: '', description: '', permissions: [], expiresIn: null },
 		zod4(ApiKeysCreateBody),
 	),
 	{
@@ -58,7 +58,7 @@ const form = superForm(
 				apiKeyCreateMutation.mutate({
 					data: {
 						...form.data,
-						expiresAt: expirationDisabled ? null : form.data.expiresAt,
+						expiresIn: expirationDisabled ? null : form.data.expiresIn,
 					},
 				});
 			}
@@ -117,12 +117,12 @@ let { open = $bindable(false) }: { open?: boolean } = $props();
 			</Form.Field>
 			<div class="flex flex-col gap-3">
 				{#if !expirationDisabled}
-					<Form.Field {form} name="expiresAt">
+					<Form.Field {form} name="expiresIn">
 						<Form.Control>
 							{#snippet children({ props })}
 								<Form.Label>Expiration</Form.Label>
 								<ApiKeyExpirationSelect
-									bind:value={$formData.expiresAt}
+									bind:value={$formData.expiresIn}
 									{...props}
 								/>
 							{/snippet}
