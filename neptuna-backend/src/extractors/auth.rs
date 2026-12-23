@@ -1,3 +1,5 @@
+use std::collections::HashSet;
+
 use axum::{extract::FromRequestParts, http::request::Parts};
 use neptuna_api::{session::Session, user::User};
 use neptuna_core::auth::error::AuthError;
@@ -151,6 +153,17 @@ impl ProtectedAuth {
         }
     }
 
+    pub fn permissions(&self) -> HashSet<Permission> {
+        match &self.credentials {
+            AuthCredentials::User { .. } => match &self.user.role {
+                Some(role) => role.permissions.clone(),
+                None if self.user.owner => Permission::owner(),
+                None => Permission::member(),
+            },
+            AuthCredentials::ApiKey { permissions, .. } => permissions.iter().cloned().collect(),
+        }
+    }
+
     pub fn require(&self, permission: Permission) -> Result<(), AppError> {
         if self.has(permission) {
             return Ok(());
@@ -171,6 +184,14 @@ impl ProtectedAuth {
             AuthCredentials::ApiKey { id, permissions } => Ok((id, permissions)),
             AuthCredentials::User { .. } => Err(AuthError::InvalidAuthMethod.into()),
         }
+    }
+
+    pub fn is_api_key(&self) -> bool {
+        matches!(self.credentials, AuthCredentials::ApiKey { .. })
+    }
+
+    pub fn is_session(&self) -> bool {
+        matches!(self.credentials, AuthCredentials::User { .. })
     }
 }
 

@@ -97,9 +97,12 @@ pub mod get {
 }
 
 pub mod post {
+    use std::collections::HashSet;
+
     use axum::{Json, extract::State, response::IntoResponse};
     use jiff::Timestamp;
     use neptuna_api::{api_key::ApiKeyWithToken, error::ApiResponseError};
+    use neptuna_core::auth::error::AuthError;
     use neptuna_shared::permission::Permission;
     use neptuna_utils::expiration::validate_expiration;
     use serde::Deserialize;
@@ -109,7 +112,11 @@ pub mod post {
     use crate::{
         api::api_keys::APIKEYS_TAG,
         error::AppError,
-        extractors::{auth::ProtectedAuth, input::Input, path::Path},
+        extractors::{
+            auth::{AuthCredentials, ProtectedAuth},
+            input::Input,
+            path::Path,
+        },
         state::AppState,
     };
 
@@ -162,7 +169,18 @@ pub mod post {
         Input(input): Input<APIKeyCreateRequest>,
     ) -> Result<impl IntoResponse, AppError> {
         auth.require(Permission::ApiKeysCreate)?;
-        let _ = auth.require_session()?;
+
+        let allowed_permissions = auth.permissions();
+
+        let requested_permissions: HashSet<Permission> =
+            input.permissions.clone().into_iter().collect();
+
+        if let Some(missing) = requested_permissions
+            .difference(&allowed_permissions)
+            .next()
+        {
+            return Err(AuthError::MissingPermission(*missing).into());
+        }
 
         // todo: maybe allow any timestamp?
         let expires_at = input.expires_at.and_then(|days| {
@@ -206,7 +224,14 @@ pub mod post {
         Path(api_key_id): Path<String>,
     ) -> Result<impl IntoResponse, AppError> {
         auth.require(Permission::ApiKeysUpdate)?;
-        let _ = auth.require_session()?;
+
+        if let AuthCredentials::ApiKey { id, .. } = &auth.credentials
+            && id == &api_key_id
+        {
+            return Err(AppError::Conflict(
+                "An API key cannot reset its own token".to_string(),
+            ));
+        }
 
         let api_key = state.api_keys.reset_token(&api_key_id).await?;
 
@@ -215,9 +240,12 @@ pub mod post {
 }
 
 pub mod patch {
+    use std::collections::HashSet;
+
     use axum::{Json, extract::State, response::IntoResponse};
     use jiff::Timestamp;
     use neptuna_api::{api_key::ApiKey, error::ApiResponseError};
+    use neptuna_core::auth::error::AuthError;
     use neptuna_shared::permission::Permission;
     use neptuna_utils::expiration::validate_expiration;
     use serde::Deserialize;
@@ -280,7 +308,20 @@ pub mod patch {
         Input(input): Input<APIKeyUpdateRequest>,
     ) -> Result<impl IntoResponse, AppError> {
         auth.require(Permission::ApiKeysUpdate)?;
-        let _ = auth.require_session()?;
+
+        let allowed_permissions = auth.permissions();
+
+        if let Some(requested_permissions) = input.permissions.clone() {
+            let requested_permissions: HashSet<Permission> =
+                requested_permissions.into_iter().collect();
+
+            if let Some(missing) = requested_permissions
+                .difference(&allowed_permissions)
+                .next()
+            {
+                return Err(AuthError::MissingPermission(*missing).into());
+            }
+        }
 
         let expires_at = input.expires_at.and_then(|days| {
             Timestamp::now()
@@ -311,7 +352,10 @@ pub mod delete {
     use crate::{
         api::api_keys::APIKEYS_TAG,
         error::AppError,
-        extractors::{auth::ProtectedAuth, path::Path},
+        extractors::{
+            auth::{AuthCredentials, ProtectedAuth},
+            path::Path,
+        },
         state::AppState,
     };
 
@@ -336,7 +380,14 @@ pub mod delete {
         Path(api_key_id): Path<String>,
     ) -> Result<impl IntoResponse, AppError> {
         auth.require(Permission::ApiKeysDelete)?;
-        let _ = auth.require_session()?;
+
+        if let AuthCredentials::ApiKey { id, .. } = &auth.credentials
+            && id == &api_key_id
+        {
+            return Err(AppError::Conflict(
+                "An API key cannot invalidate itself".to_string(),
+            ));
+        }
 
         let api_key = state
             .api_keys

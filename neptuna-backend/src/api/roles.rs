@@ -58,7 +58,6 @@ pub mod get {
         Query(params): Query<SearchParams>,
     ) -> Result<impl IntoResponse, AppError> {
         auth.require(Permission::RolesRead)?;
-        let _ = auth.require_session()?;
 
         let roles = state.roles.paginate(&params).await?;
 
@@ -91,7 +90,6 @@ pub mod get {
         Path(role_id): Path<String>,
     ) -> Result<impl IntoResponse, AppError> {
         auth.require(Permission::RolesRead)?;
-        let _ = auth.require_session()?;
 
         let role = state
             .roles
@@ -123,7 +121,6 @@ pub mod get {
     )]
     pub async fn permissions(auth: ProtectedAuth) -> Result<impl IntoResponse, AppError> {
         auth.require(Permission::RolesRead)?;
-        let _ = auth.require_session()?;
 
         let permissions: Vec<_> = Permission::iter()
             .map(|permission| PermissionGroup {
@@ -138,8 +135,11 @@ pub mod get {
 }
 
 pub mod post {
+    use std::collections::HashSet;
+
     use axum::{Json, extract::State, response::IntoResponse};
     use neptuna_api::{error::ApiResponseError, role::Role};
+    use neptuna_core::auth::error::AuthError;
     use neptuna_shared::permission::Permission;
     use serde::Deserialize;
     use utoipa::ToSchema;
@@ -191,7 +191,19 @@ pub mod post {
         Input(input): Input<RoleCreateRequest>,
     ) -> Result<impl IntoResponse, AppError> {
         auth.require(Permission::RolesCreate)?;
-        let _ = auth.require_session()?;
+
+        // todo: maybe move this to the auth extractor?
+        let allowed_permissions = auth.permissions();
+
+        let requested_permissions: HashSet<Permission> =
+            input.permissions.clone().into_iter().collect();
+
+        if let Some(missing) = requested_permissions
+            .difference(&allowed_permissions)
+            .next()
+        {
+            return Err(AuthError::MissingPermission(*missing).into());
+        }
 
         let role = state
             .roles
@@ -203,8 +215,11 @@ pub mod post {
 }
 
 pub mod patch {
+    use std::collections::HashSet;
+
     use axum::{Json, extract::State, response::IntoResponse};
     use neptuna_api::{error::ApiResponseError, role::Role};
+    use neptuna_core::auth::error::AuthError;
     use neptuna_shared::permission::Permission;
     use serde::Deserialize;
     use utoipa::ToSchema;
@@ -256,7 +271,20 @@ pub mod patch {
         Input(input): Input<RoleUpdateRequest>,
     ) -> Result<impl IntoResponse, AppError> {
         auth.require(Permission::RolesUpdate)?;
-        let _ = auth.require_session()?;
+
+        let allowed_permissions = auth.permissions();
+
+        if let Some(requested_permissions) = input.permissions.clone() {
+            let requested_permissions: HashSet<Permission> =
+                requested_permissions.into_iter().collect();
+
+            if let Some(missing) = requested_permissions
+                .difference(&allowed_permissions)
+                .next()
+            {
+                return Err(AuthError::MissingPermission(*missing).into());
+            }
+        }
 
         let role = state
             .roles
@@ -306,13 +334,22 @@ pub mod delete {
         Path(role_id): Path<String>,
     ) -> Result<impl IntoResponse, AppError> {
         auth.require(Permission::RolesDelete)?;
-        let _ = auth.require_session()?;
 
         let role = state
             .roles
             .get_by_id(&role_id)
             .await?
             .ok_or(AppError::not_found("Role", role_id))?;
+
+        // technically this is useless cuz the other one would throw lower
+        // but it looks cool and users have a nice message
+        if let Some(user_role) = auth.user.role
+            && user_role.id == role.id
+        {
+            return Err(AppError::Conflict(
+                "You cannot delete the role assigned to your own account".to_string(),
+            ));
+        }
 
         let assigned = state.auth.users.count_by_role_id(&role.id).await?;
 
