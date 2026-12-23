@@ -19,18 +19,21 @@ impl Users {
         &self,
         email: String,
         username: String,
-        role_id: String,
+        role_id: Option<String>,
         password_hash: Vec<u8>,
         password_salt: Vec<u8>,
     ) -> Result<User, AuthError> {
         let mut db = self.db.clone();
 
+        let user_count = self.count().await?;
+
         let user = toasty::create!(User {
+            role_id,
             email,
             username,
+            owner: user_count == 0,
             password_hash,
             password_salt,
-            role_id,
         })
         .exec(&mut db)
         .await;

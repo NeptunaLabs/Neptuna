@@ -2,7 +2,7 @@ use neptuna_core::{
     api_keys::api_keys::ApiKeys,
     auth::{auth::Auth, error::AuthError},
     organizations::{error::OrganizationsError, organizations::Organizations},
-    roles::{error::RolesError, roles::Roles},
+    roles::roles::Roles,
     settings::settings::Settings,
 };
 use thiserror::Error;
@@ -13,9 +13,6 @@ use crate::config::config::Config;
 pub enum StartupError {
     #[error("Could not initialize the database")]
     Database(toasty::Error),
-
-    #[error("Could not create system roles")]
-    Roles(RolesError),
 
     #[error("Could not create default organization")]
     Organizations(#[from] OrganizationsError),
@@ -53,11 +50,6 @@ impl AppState {
         let auth = Auth::new(db.clone()).await?;
 
         let roles = Roles::new(db.clone());
-
-        roles
-            .sync_system_roles()
-            .await
-            .map_err(StartupError::Roles)?;
 
         let api_keys = ApiKeys::new(db.clone());
 

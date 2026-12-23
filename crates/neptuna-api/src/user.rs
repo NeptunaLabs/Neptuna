@@ -1,4 +1,4 @@
-use neptuna_db::{role::Role as RoleModel, user::User as UserModel};
+use neptuna_db::user::User as UserModel;
 use serde::Serialize;
 use utoipa::ToSchema;
 
@@ -10,20 +10,15 @@ pub struct User {
     pub id: String,
     pub username: String,
     pub email: String,
-    pub role: Role,
+    pub owner: bool,
+    pub role: Option<Role>,
     pub created_at: i64,
 }
 
-impl From<(UserModel, RoleModel)> for User {
-    fn from((user, role): (UserModel, RoleModel)) -> Self {
-        Self {
-            id: user.id,
-            username: user.username,
-            email: user.email,
-            role: role.into(),
-            created_at: user.created_at.as_millisecond(),
-        }
-    }
+#[derive(ToSchema, Serialize)]
+pub struct UserList {
+    pub users: Vec<User>,
+    pub total: u64,
 }
 
 // todo: probably redo this so Role won't be always required to pull from the database whenever we need user data
@@ -33,7 +28,8 @@ impl From<UserModel> for User {
             id: user.id,
             username: user.username,
             email: user.email,
-            role: user.role.into(),
+            owner: user.owner,
+            role: user.role.map(|role| role.into()),
             created_at: user.created_at.as_millisecond(),
         }
     }

@@ -18,10 +18,12 @@ pub fn router() -> OpenApiRouter<AppState> {
 
 pub mod get {
     use axum::{Json, extract::State, response::IntoResponse};
-    use neptuna_api::{error::ApiResponseError, searchparams::SearchParams, user::User};
+    use neptuna_api::{
+        error::ApiResponseError,
+        searchparams::SearchParams,
+        user::{User, UserList},
+    };
     use neptuna_shared::permission::Permission;
-    use serde::Serialize;
-    use utoipa::ToSchema;
 
     use crate::{
         api::users::USERS_TAG,
@@ -29,12 +31,6 @@ pub mod get {
         extractors::{auth::ProtectedAuth, path::Path, query::Query},
         state::AppState,
     };
-
-    #[derive(ToSchema, Serialize)]
-    pub struct UserList {
-        pub users: Vec<User>,
-        pub total: u64,
-    }
 
     #[utoipa::path(
         get,
@@ -129,7 +125,7 @@ pub mod post {
         #[schema(format = "email")]
         pub email: String,
 
-        pub role_id: String,
+        pub role_id: Option<String>,
 
         #[validate(length(
             min = 8,
@@ -170,11 +166,16 @@ pub mod post {
             .hash_password(input.password.as_bytes(), &password_salt)
             .await?;
 
-        let role = state
-            .roles
-            .get_by_id(&input.role_id)
-            .await?
-            .ok_or(AppError::not_found("Role", input.role_id))?;
+        let role_id = match input.role_id {
+            Some(id) => state
+                .roles
+                .get_by_id(&id)
+                .await?
+                .map(Some)
+                .ok_or(AppError::not_found("Role", id))?
+                .map(|role| role.id),
+            None => None,
+        };
 
         let user = state
             .auth
@@ -182,7 +183,7 @@ pub mod post {
             .create(
                 input.email,
                 input.username,
-                role.id,
+                role_id,
                 password_hash,
                 password_salt,
             )
@@ -195,7 +196,6 @@ pub mod post {
 pub mod patch {
     use axum::{Json, extract::State, response::IntoResponse};
     use neptuna_api::{error::ApiResponseError, user::User};
-    use neptuna_core::roles::roles::OWNER_ROLE;
     use neptuna_shared::permission::Permission;
     use neptuna_utils::random::generate_random_secure_bytes;
     use serde::Deserialize;
@@ -265,9 +265,15 @@ pub mod patch {
             .await?
             .ok_or(AppError::not_found("User", &user_id))?;
 
-        if user.role.name == OWNER_ROLE && auth.user.id != user.id {
+        if user.owner && auth.user.id != user.id {
             return Err(AppError::Conflict(
                 "Only users with the Owner role can update their own user data".to_string(),
+            ));
+        }
+
+        if user.owner && input.role_id.is_some() {
+            return Err(AppError::Conflict(
+                "Users with the Owner role cannot assign another role".to_string(),
             ));
         }
 
@@ -305,7 +311,6 @@ pub mod patch {
 pub mod delete {
     use axum::{extract::State, http::StatusCode, response::IntoResponse};
     use neptuna_api::error::ApiResponseError;
-    use neptuna_core::roles::roles::OWNER_ROLE;
     use neptuna_shared::permission::Permission;
 
     use crate::{
@@ -351,7 +356,7 @@ pub mod delete {
             ));
         }
 
-        if user.role.name == OWNER_ROLE {
+        if user.owner {
             return Err(AppError::Conflict(
                 "You cannot delete a user with the Owner role".to_string(),
             ));

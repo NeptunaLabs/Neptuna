@@ -53,20 +53,20 @@ const userDeleteMutation = createUsersDelete(() => ({
 		<DropdownMenu.Label>Actions</DropdownMenu.Label>
 		<DropdownMenu.Group>
 			<DropdownMenu.Item
-				disabled={self}
+				disabled={self || user.owner}
 				onclick={() => (roleDialogOpen = true)}
 			>
 				Change role
 			</DropdownMenu.Item>
 			<DropdownMenu.Item
-				disabled={self}
+				disabled={self || user.owner}
 				onclick={() => (passwordDialogOpen = true)}
 			>
 				Set password
 			</DropdownMenu.Item>
 			<DropdownMenu.Separator />
 			<DropdownMenu.Item
-				disabled={self}
+				disabled={self || user.owner}
 				onclick={() => (deleteDialogOpen = true)}
 			>
 				Delete

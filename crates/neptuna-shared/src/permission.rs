@@ -1,4 +1,7 @@
+use std::collections::HashSet;
+
 use serde::{Deserialize, Serialize};
+use strum::IntoEnumIterator;
 use strum_macros::EnumIter;
 use utoipa::ToSchema;
 
@@ -55,6 +58,14 @@ pub enum Permission {
 }
 
 impl Permission {
+    pub fn owner() -> HashSet<Permission> {
+        Permission::iter().collect()
+    }
+
+    pub fn member() -> HashSet<Permission> {
+        HashSet::from([Permission::OrganizationsRead])
+    }
+
     pub fn group(&self) -> &'static str {
         match self {
             Permission::OrganizationsRead

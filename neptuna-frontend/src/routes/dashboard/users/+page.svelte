@@ -112,7 +112,13 @@ const users = createUsersGetAll(() => ({
 											{user.email}
 										</Table.Cell>
 										<Table.Cell>
-											<Badge variant="secondary">{user.role.name}</Badge>
+											{#if user.role}
+												<Badge variant="secondary">{user.role.name}</Badge>
+											{:else if user.owner}
+												<Badge>Owner</Badge>
+											{:else}
+												<Badge variant="outline">None</Badge>
+											{/if}
 										</Table.Cell>
 										<Table.Cell class="text-muted-foreground">
 											{formatDistance(new Date(user.createdAt), new Date(), {

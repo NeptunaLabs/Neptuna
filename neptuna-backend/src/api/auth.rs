@@ -68,12 +68,9 @@ pub mod post {
     use axum::{Json, extract::State, http::StatusCode, response::IntoResponse};
     use axum_extra::extract::CookieJar;
     use neptuna_api::{error::ApiResponseError, user::User};
-    use neptuna_core::{
-        auth::{
-            cookies::{set_auth_session_token_cookie, set_blank_auth_session_token_cookie},
-            error::AuthError,
-        },
-        roles::roles::{MEMBER_ROLE, OWNER_ROLE},
+    use neptuna_core::auth::{
+        cookies::{set_auth_session_token_cookie, set_blank_auth_session_token_cookie},
+        error::AuthError,
     };
     use neptuna_utils::random::generate_random_secure_bytes;
     use serde::Deserialize;
@@ -140,27 +137,13 @@ pub mod post {
             .hash_password(input.password.as_bytes(), &password_salt)
             .await?;
 
-        let role_name = if state.auth.users.count().await? == 0 {
-            OWNER_ROLE
-        } else {
-            MEMBER_ROLE
-        };
-
-        let role = state
-            .roles
-            .get_by_name(role_name)
-            .await?
-            .ok_or(AppError::Internal(format!(
-                "System role {role_name} was not found"
-            )))?;
-
         let user = state
             .auth
             .users
             .create(
                 input.email,
                 input.username,
-                role.id,
+                None,
                 password_hash,
                 password_salt,
             )

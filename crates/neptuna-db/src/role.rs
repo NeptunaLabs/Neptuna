@@ -14,9 +14,6 @@ pub struct Role {
     pub name: String,
     pub description: Option<String>,
 
-    #[default(false)]
-    pub system: bool,
-
     #[column(type = json)]
     pub permissions: Json<Vec<Permission>>,
 

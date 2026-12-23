@@ -135,7 +135,13 @@ pub struct ProtectedAuth {
 
 impl ProtectedAuth {
     pub fn has(&self, permission: Permission) -> bool {
-        if !self.user.role.permissions.contains(&permission) {
+        let permissions = match &self.user.role {
+            Some(role) => role.permissions.clone(),
+            None if self.user.owner => Permission::owner(),
+            None => Permission::member(),
+        };
+
+        if !permissions.contains(&permission) {
             return false;
         }
 

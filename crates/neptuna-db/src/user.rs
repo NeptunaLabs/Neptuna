@@ -8,11 +8,14 @@ pub struct User {
     pub id: String,
 
     #[index]
-    pub role_id: String,
+    pub role_id: Option<String>,
 
     #[unique]
     pub email: String,
     pub username: String,
+
+    #[default(false)]
+    pub owner: bool,
 
     pub password_hash: Vec<u8>,
     pub password_salt: Vec<u8>,
@@ -24,7 +27,7 @@ pub struct User {
     pub api_keys: toasty::Deferred<Vec<ApiKey>>,
 
     #[belongs_to(key = role_id, references = id)]
-    pub role: Role,
+    pub role: Option<Role>,
 
     #[auto]
     pub updated_at: jiff::Timestamp,
