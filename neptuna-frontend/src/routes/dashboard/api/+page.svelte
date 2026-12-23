@@ -43,7 +43,7 @@ $effect(() => {
 	});
 });
 
-const apikeys = createApiKeysGetAll(() => ({
+const apiKeys = createApiKeysGetAll(() => ({
 	page,
 	perPage: perPageCount,
 	search: activeSearch,
@@ -87,8 +87,8 @@ const apikeys = createApiKeysGetAll(() => ({
 					<ApiKeyCreateDialog />
 				</div>
 			</div>
-			{#if apikeys.isSuccess}
-				{#if apikeys.data.data.apikeys.length}
+			{#if apiKeys.isSuccess}
+				{#if apiKeys.data.data.apiKeys.length}
 					<div class="w-full rounded-md border overflow-hidden">
 						<Table.Root>
 							<Table.Header>
@@ -102,31 +102,31 @@ const apikeys = createApiKeysGetAll(() => ({
 								</Table.Row>
 							</Table.Header>
 							<Table.Body>
-								{#each apikeys.data.data.apikeys as apikey (apikey.id)}
+								{#each apiKeys.data.data.apiKeys as apiKey (apiKey.id)}
 									<Table.Row>
 										<Table.Cell class="px-4 font-medium">
 											<div class="flex items-center gap-2">
-												{apikey.name}
+												{apiKey.name}
 											</div>
 										</Table.Cell>
 										<Table.Cell class="text-muted-foreground">
-											{#if apikey.description}
-												{apikey.description}
+											{#if apiKey.description}
+												{apiKey.description}
 											{:else}
 												None
 											{/if}
 										</Table.Cell>
 										<Table.Cell>
 											<Badge variant="secondary">
-												{apikey.permissions.length}
+												{apiKey.permissions.length}
 												permission(s)
 											</Badge>
 										</Table.Cell>
 										<Table.Cell>
-											{#if apikey.expiresAt}
+											{#if apiKey.expiresAt}
 												<Badge variant="outline"
 													>{formatDistance(
-														new Date(apikey.expiresAt),
+														new Date(apiKey.expiresAt),
 														new Date(),
 														{
 															addSuffix: true,
@@ -138,12 +138,12 @@ const apikeys = createApiKeysGetAll(() => ({
 											{/if}
 										</Table.Cell>
 										<Table.Cell class="text-muted-foreground">
-											{formatDistance(new Date(apikey.createdAt), new Date(), {
+											{formatDistance(new Date(apiKey.createdAt), new Date(), {
 												addSuffix: true,
 											})}
 										</Table.Cell>
 										<Table.Cell>
-											<ApiKeyActionsDropdown {apikey} />
+											<ApiKeyActionsDropdown {apiKey} />
 										</Table.Cell>
 									</Table.Row>
 								{/each}
@@ -165,17 +165,17 @@ const apikeys = createApiKeysGetAll(() => ({
 						</Empty.Root>
 					</div>
 				{/if}
-			{:else if apikeys.isError}
-				<ErrorNotice error={apiErrorMessage(apikeys.error)} />
+			{:else if apiKeys.isError}
+				<ErrorNotice error={apiErrorMessage(apiKeys.error)} />
 			{:else}
 				<Skeleton class="w-full h-40 rounded-md" />
 			{/if}
 		</div>
 		<div class="flex w-full justify-between items-center p-5 gap-6 border-t">
-			{#if apikeys.isSuccess}
+			{#if apiKeys.isSuccess}
 				<span class="text-muted-foreground text-sm">
-					Showing {apikeys.data.data.apikeys.length} of
-					{apikeys.data.data.total}
+					Showing {apiKeys.data.data.apiKeys.length} of
+					{apiKeys.data.data.total}
 					API Key(s)
 				</span>
 			{/if}
@@ -191,8 +191,8 @@ const apikeys = createApiKeysGetAll(() => ({
 				<Button
 					variant="outline"
 					onclick={() => (page = page + 1)}
-					disabled={!apikeys.isSuccess ||
-						apikeys.data.data.apikeys.length < perPageCount}
+					disabled={!apiKeys.isSuccess ||
+						apiKeys.data.data.apiKeys.length < perPageCount}
 				>
 					Next
 				</Button>
