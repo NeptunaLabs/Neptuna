@@ -273,7 +273,7 @@ pub mod patch {
 
         if user.owner && input.role_id.is_some() {
             return Err(AppError::Conflict(
-                "Users with the Owner role cannot assign another role".to_string(),
+                "Users with the Owner role cannot have their role changed".to_string(),
             ));
         }
 
