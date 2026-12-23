@@ -50,7 +50,7 @@ impl Organizations {
             .first()
             .exec(&mut db)
             .await?
-            .ok_or_else(|| OrganizationsError::OrganizationNotFound(id.to_string()))?;
+            .ok_or(OrganizationsError::OrganizationNotFound(id.to_string()))?;
 
         let mut builder = organization.update();
 

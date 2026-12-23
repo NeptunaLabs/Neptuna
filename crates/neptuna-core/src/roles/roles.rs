@@ -97,7 +97,11 @@ impl Roles {
     ) -> Result<Role, RolesError> {
         let mut db = self.db.clone();
 
-        let mut role = Role::filter_by_id(id).get(&mut db).await?;
+        let mut role = Role::filter_by_id(id)
+            .first()
+            .exec(&mut db)
+            .await?
+            .ok_or(RolesError::NotFound(id.to_string()))?;
 
         let mut builder = role.update();
 
@@ -160,8 +164,17 @@ impl Roles {
     }
 
     pub async fn delete(&self, id: &str) -> Result<(), RolesError> {
-        Role::delete_by_id(&mut self.db.clone(), id)
-            .await
-            .map_err(RolesError::Database)
+        let mut db = self.db.clone();
+
+        Role::filter_by_id(id)
+            .first()
+            .exec(&mut db)
+            .await?
+            .ok_or(RolesError::NotFound(id.to_string()))?
+            .delete()
+            .exec(&mut db)
+            .await?;
+
+        Ok(())
     }
 }

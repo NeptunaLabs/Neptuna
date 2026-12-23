@@ -65,7 +65,11 @@ impl ApiKeys {
     ) -> Result<ApiKey, ApiKeysError> {
         let mut db = self.db.clone();
 
-        let mut api_key = ApiKey::filter_by_id(id).get(&mut db).await?;
+        let mut api_key = ApiKey::filter_by_id(id)
+            .first()
+            .exec(&mut db)
+            .await?
+            .ok_or(ApiKeysError::NotFound(id.to_string()))?;
 
         let mut builder = api_key.update();
 
@@ -91,7 +95,11 @@ impl ApiKeys {
     pub async fn reset_token(&self, id: &str) -> Result<ApiKeyWithToken, ApiKeysError> {
         let mut db = self.db.clone();
 
-        let mut api_key = ApiKey::filter_by_id(id).get(&mut db).await?;
+        let mut api_key = ApiKey::filter_by_id(id)
+            .first()
+            .exec(&mut db)
+            .await?
+            .ok_or(ApiKeysError::NotFound(id.to_string()))?;
 
         let secret = generate_auth_secret();
         let secret_hash = hash_auth_secret(&secret);
@@ -175,8 +183,10 @@ impl ApiKeys {
         let mut db = self.db.clone();
 
         ApiKey::filter_by_id(id)
-            .get(&mut db)
+            .first()
+            .exec(&mut db)
             .await?
+            .ok_or(ApiKeysError::NotFound(id.to_string()))?
             .delete()
             .exec(&mut db)
             .await?;
