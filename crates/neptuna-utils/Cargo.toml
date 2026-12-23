@@ -20,5 +20,5 @@ sha2 = "0.11.3"
 validator = { version = "0.21.0", features = ["derive"] }
 
 # db
-toasty = { version = "0.11.0", features = ["postgresql", "jiff", "serde"] }
+toasty = { version = "0.12.0", features = ["postgresql", "jiff", "serde"] }
 tokio-postgres = "0.7"

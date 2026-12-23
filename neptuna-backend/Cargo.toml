@@ -15,7 +15,7 @@ neptuna-utils = { path = "../crates/neptuna-utils" }
 tokio = { version = "1.54.1", features = ["full"] }
 
 # db
-toasty = { version = "0.11.0", features = ["postgresql", "jiff"] }
+toasty = { version = "0.12.0", features = ["postgresql", "jiff"] }
 
 # http
 axum = "0.8.9"
