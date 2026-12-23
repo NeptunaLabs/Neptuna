@@ -55,7 +55,7 @@ use crate::{
         (name = ORGANIZATIONS_TAG, description = "Organizations related endpoints"),
         (name = USERS_TAG, description = "Users related endpoints"),
         (name = ROLES_TAG, description = "Roles related endpoints"),
-        (name = APIKEYS_TAG, description = "API Keys related endpoints"),
+        (name = APIKEYS_TAG, description = "API keys related endpoints"),
     )
 )]
 pub struct ApiDoc;
