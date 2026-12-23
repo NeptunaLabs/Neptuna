@@ -1,4 +1,4 @@
-use crate::{role::Role, session::Session};
+use crate::{api_key::ApiKey, role::Role, session::Session};
 use neptuna_utils::id::generate_id;
 
 #[derive(Debug, toasty::Model)]
@@ -19,6 +19,9 @@ pub struct User {
 
     #[has_many]
     pub sessions: toasty::Deferred<Vec<Session>>,
+
+    #[has_many]
+    pub api_keys: toasty::Deferred<Vec<ApiKey>>,
 
     #[belongs_to(key = role_id, references = id)]
     pub role: Role,

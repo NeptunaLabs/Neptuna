@@ -25,7 +25,7 @@ pub mod get {
     use crate::{
         api::organizations::ORGANIZATIONS_TAG,
         error::AppError,
-        extractors::{auth::ProtectedAuthSession, path::Path},
+        extractors::{auth::ProtectedAuth, path::Path},
         state::AppState,
     };
 
@@ -42,9 +42,9 @@ pub mod get {
     )]
     pub async fn get_all(
         State(state): State<AppState>,
-        session: ProtectedAuthSession,
+        auth: ProtectedAuth,
     ) -> Result<impl IntoResponse, AppError> {
-        session.require(Permission::OrganizationsRead)?;
+        auth.require(Permission::OrganizationsRead)?;
 
         let organizations = state.organizations.get_all().await?;
 
@@ -73,10 +73,10 @@ pub mod get {
     )]
     pub async fn get_by_id(
         State(state): State<AppState>,
-        session: ProtectedAuthSession,
+        auth: ProtectedAuth,
         Path(organization_id): Path<String>,
     ) -> Result<impl IntoResponse, AppError> {
-        session.require(Permission::OrganizationsRead)?;
+        auth.require(Permission::OrganizationsRead)?;
 
         let organization = state
             .organizations
@@ -100,9 +100,9 @@ pub mod get {
     )]
     pub async fn get_system(
         State(state): State<AppState>,
-        session: ProtectedAuthSession,
+        auth: ProtectedAuth,
     ) -> Result<impl IntoResponse, AppError> {
-        session.require(Permission::OrganizationsRead)?;
+        auth.require(Permission::OrganizationsRead)?;
 
         let system_organization = state.organizations.get_system().await?;
 
@@ -121,7 +121,7 @@ pub mod post {
     use crate::{
         api::organizations::ORGANIZATIONS_TAG,
         error::AppError,
-        extractors::{auth::ProtectedAuthSession, input::Input},
+        extractors::{auth::ProtectedAuth, input::Input},
         state::AppState,
     };
 
@@ -149,10 +149,10 @@ pub mod post {
     )]
     pub async fn create(
         State(state): State<AppState>,
-        session: ProtectedAuthSession,
+        auth: ProtectedAuth,
         Input(input): Input<OrganizationCreateRequest>,
     ) -> Result<impl IntoResponse, AppError> {
-        session.require(Permission::OrganizationsCreate)?;
+        auth.require(Permission::OrganizationsCreate)?;
 
         let organization = state.organizations.create(&input.name).await?;
 
@@ -171,7 +171,7 @@ pub mod patch {
     use crate::{
         api::organizations::ORGANIZATIONS_TAG,
         error::AppError,
-        extractors::{auth::ProtectedAuthSession, input::Input, path::Path},
+        extractors::{auth::ProtectedAuth, input::Input, path::Path},
         state::AppState,
     };
 
@@ -206,11 +206,11 @@ pub mod patch {
     )]
     pub async fn update(
         State(state): State<AppState>,
-        session: ProtectedAuthSession,
+        auth: ProtectedAuth,
         Path(organization_id): Path<String>,
         Input(input): Input<OrganizationUpdateRequest>,
     ) -> Result<impl IntoResponse, AppError> {
-        session.require(Permission::OrganizationsUpdate)?;
+        auth.require(Permission::OrganizationsUpdate)?;
 
         let organization = state
             .organizations
@@ -230,7 +230,7 @@ pub mod delete {
     use crate::{
         api::organizations::ORGANIZATIONS_TAG,
         error::AppError,
-        extractors::{auth::ProtectedAuthSession, path::Path},
+        extractors::{auth::ProtectedAuth, path::Path},
         state::AppState,
     };
 
@@ -252,10 +252,10 @@ pub mod delete {
     )]
     pub async fn delete(
         State(state): State<AppState>,
-        session: ProtectedAuthSession,
+        auth: ProtectedAuth,
         Path(organization_id): Path<String>,
     ) -> Result<impl IntoResponse, AppError> {
-        session.require(Permission::OrganizationsDelete)?;
+        auth.require(Permission::OrganizationsDelete)?;
 
         let organization = state
             .organizations
@@ -270,6 +270,8 @@ pub mod delete {
                 "The system organization cannot be deleted".to_string(),
             ));
         }
+
+        state.organizations.delete(&organization.id).await?;
 
         Ok(StatusCode::NO_CONTENT)
     }

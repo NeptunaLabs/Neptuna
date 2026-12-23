@@ -17,22 +17,28 @@ pub enum AuthError {
     #[error("Session expired")]
     SessionExpired,
 
+    #[error("This endpoint requires a different authentication method")]
+    InvalidAuthMethod,
+
+    #[error("You are already authenticated")]
+    AlreadyAuthenticated,
+
     #[error("Missing permission {0:?}")]
     MissingPermission(Permission),
 
-    #[error("{0}")]
+    #[error(transparent)]
     Database(#[from] toasty::Error),
 
-    #[error("{0}")]
+    #[error(transparent)]
     Timestamp(#[from] jiff::Error),
 
-    #[error("could not acquire a hashing permit")]
+    #[error("Could not acquire a hashing permit")]
     PermitAcquisition(#[from] tokio::sync::AcquireError),
 
-    #[error("argon2 error: {0}")]
+    #[error("argon2 error")]
     Argon2(argon2::Error),
 
-    #[error("blocking task failed")]
+    #[error("Blocking task failed")]
     TaskJoin(#[from] tokio::task::JoinError),
 }
 
@@ -43,7 +49,9 @@ impl ErrorResponse for AuthError {
             AuthError::InvalidSession
             | AuthError::SessionExpired
             | AuthError::InvalidCredentials => StatusCode::UNAUTHORIZED,
-            AuthError::MissingPermission(_) => StatusCode::FORBIDDEN,
+            AuthError::MissingPermission(_)
+            | AuthError::InvalidAuthMethod
+            | AuthError::AlreadyAuthenticated => StatusCode::FORBIDDEN,
             AuthError::Argon2(_)
             | AuthError::Database(_)
             | AuthError::PermitAcquisition(_)
@@ -57,7 +65,9 @@ impl ErrorResponse for AuthError {
             AuthError::EmailAlreadyInUse => "EMAIL_ALREADY_IN_USE",
             AuthError::InvalidSession | AuthError::SessionExpired => "UNAUTHORIZED",
             AuthError::InvalidCredentials => "INVALID_CREDENTIALS",
-            AuthError::MissingPermission(_) => "FORBIDDEN",
+            AuthError::MissingPermission(_)
+            | AuthError::InvalidAuthMethod
+            | AuthError::AlreadyAuthenticated => "FORBIDDEN",
             AuthError::Argon2(_)
             | AuthError::Database(_)
             | AuthError::PermitAcquisition(_)
@@ -71,6 +81,10 @@ impl ErrorResponse for AuthError {
             AuthError::EmailAlreadyInUse => "Email address is already in use.".to_string(),
             AuthError::InvalidSession | AuthError::SessionExpired => "Unauthorized".to_string(),
             AuthError::InvalidCredentials => "Invalid credentials".to_string(),
+            AuthError::InvalidAuthMethod => {
+                "This endpoint requires a different authentication method".to_string()
+            }
+            AuthError::AlreadyAuthenticated => "You are already authenticated".to_string(),
             AuthError::MissingPermission(_) => {
                 "You do not have permission to perform this action".to_string()
             }

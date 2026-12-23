@@ -26,7 +26,7 @@ pub mod get {
     use crate::{
         api::users::USERS_TAG,
         error::AppError,
-        extractors::{auth::ProtectedAuthSession, path::Path, query::Query},
+        extractors::{auth::ProtectedAuth, path::Path, query::Query},
         state::AppState,
     };
 
@@ -52,10 +52,11 @@ pub mod get {
     )]
     pub async fn get_all(
         State(state): State<AppState>,
-        session: ProtectedAuthSession,
+        auth: ProtectedAuth,
         Query(params): Query<SearchParams>,
     ) -> Result<impl IntoResponse, AppError> {
-        session.require(Permission::UsersRead)?;
+        auth.require(Permission::UsersRead)?;
+        let _ = auth.require_session()?;
 
         let users = state.auth.users.paginate(&params).await?;
 
@@ -84,10 +85,11 @@ pub mod get {
     )]
     pub async fn get_by_id(
         State(state): State<AppState>,
-        session: ProtectedAuthSession,
+        auth: ProtectedAuth,
         Path(user_id): Path<String>,
     ) -> Result<impl IntoResponse, AppError> {
-        session.require(Permission::UsersRead)?;
+        auth.require(Permission::UsersRead)?;
+        let _ = auth.require_session()?;
 
         let user = state
             .auth
@@ -112,7 +114,7 @@ pub mod post {
     use crate::{
         api::users::USERS_TAG,
         error::AppError,
-        extractors::{auth::ProtectedAuthSession, input::Input},
+        extractors::{auth::ProtectedAuth, input::Input},
         state::AppState,
     };
 
@@ -155,10 +157,11 @@ pub mod post {
     )]
     pub async fn create(
         State(state): State<AppState>,
-        session: ProtectedAuthSession,
+        auth: ProtectedAuth,
         Input(input): Input<UserCreateRequest>,
     ) -> Result<impl IntoResponse, AppError> {
-        session.require(Permission::UsersCreate)?;
+        auth.require(Permission::UsersCreate)?;
+        let _ = auth.require_session()?;
 
         let password_salt = generate_random_secure_bytes(32);
         let password_hash = state
@@ -202,7 +205,7 @@ pub mod patch {
     use crate::{
         api::users::USERS_TAG,
         error::AppError,
-        extractors::{auth::ProtectedAuthSession, input::Input, path::Path},
+        extractors::{auth::ProtectedAuth, input::Input, path::Path},
         state::AppState,
     };
 
@@ -248,11 +251,12 @@ pub mod patch {
     )]
     pub async fn update(
         State(state): State<AppState>,
-        session: ProtectedAuthSession,
+        auth: ProtectedAuth,
         Path(user_id): Path<String>,
         Input(input): Input<UserUpdateRequest>,
     ) -> Result<impl IntoResponse, AppError> {
-        session.require(Permission::UsersUpdate)?;
+        auth.require(Permission::UsersUpdate)?;
+        let _ = auth.require_session()?;
 
         let user = state
             .auth
@@ -261,7 +265,7 @@ pub mod patch {
             .await?
             .ok_or(AppError::not_found("User", &user_id))?;
 
-        if user.role.name == OWNER_ROLE && session.user.id != user.id {
+        if user.role.name == OWNER_ROLE && auth.user.id != user.id {
             return Err(AppError::Conflict(
                 "Only users with the Owner role can update their own user data".to_string(),
             ));
@@ -307,7 +311,7 @@ pub mod delete {
     use crate::{
         api::users::USERS_TAG,
         error::AppError,
-        extractors::{auth::ProtectedAuthSession, path::Path},
+        extractors::{auth::ProtectedAuth, path::Path},
         state::AppState,
     };
 
@@ -328,10 +332,11 @@ pub mod delete {
     )]
     pub async fn delete(
         State(state): State<AppState>,
-        session: ProtectedAuthSession,
+        auth: ProtectedAuth,
         Path(user_id): Path<String>,
     ) -> Result<impl IntoResponse, AppError> {
-        session.require(Permission::UsersDelete)?;
+        auth.require(Permission::UsersDelete)?;
+        let _ = auth.require_session()?;
 
         let user = state
             .auth
@@ -340,7 +345,7 @@ pub mod delete {
             .await?
             .ok_or(AppError::not_found("User", user_id))?;
 
-        if session.user.id == user.id {
+        if auth.user.id == user.id {
             return Err(AppError::Conflict(
                 "You cannot delete your own account".to_string(),
             ));

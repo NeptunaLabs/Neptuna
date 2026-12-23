@@ -2368,6 +2368,7 @@ dependencies = [
  "axum-extra",
  "data-encoding",
  "dotenvy",
+ "jiff",
  "mime_guess",
  "neptuna-api",
  "neptuna-core",
@@ -2437,7 +2438,6 @@ dependencies = [
 name = "neptuna-shared"
 version = "0.0.0"
 dependencies = [
- "chrono",
  "jiff",
  "serde",
  "serde_json",
@@ -2450,10 +2450,13 @@ dependencies = [
 name = "neptuna-utils"
 version = "0.0.0"
 dependencies = [
+ "axum",
  "data-encoding",
  "rand 0.10.5",
+ "sha2",
  "toasty",
  "tokio-postgres",
+ "validator",
 ]
 
 [[package]]

@@ -2,9 +2,9 @@ use constant_time_eq::constant_time_eq;
 use jiff::{Span, Timestamp};
 use neptuna_db::session::Session;
 use neptuna_shared::session::SessionWithSecret;
-use neptuna_utils::random::generate_random_secure_bytes;
+use neptuna_utils::random::{generate_auth_secret, hash_auth_secret};
 
-use crate::auth::{crypto::hash_secret, error::AuthError};
+use crate::auth::error::AuthError;
 
 #[derive(Clone)]
 pub struct Sessions {
@@ -17,9 +17,9 @@ impl Sessions {
     }
 
     pub async fn create(&self, user_id: &str) -> Result<SessionWithSecret, AuthError> {
-        let secret = generate_random_secure_bytes(32);
+        let secret = generate_auth_secret();
 
-        let secret_hash = hash_secret(&secret);
+        let secret_hash = hash_auth_secret(&secret);
 
         let now = Timestamp::now();
 
@@ -63,7 +63,7 @@ impl Sessions {
             return Ok(None);
         };
 
-        let secret_hash = hash_secret(secret);
+        let secret_hash = hash_auth_secret(secret);
 
         if !constant_time_eq(&session.secret_hash, &secret_hash) {
             return Err(AuthError::InvalidSession);

@@ -29,7 +29,7 @@ pub mod get {
     use crate::{
         api::roles::ROLES_TAG,
         error::AppError,
-        extractors::{auth::ProtectedAuthSession, path::Path, query::Query},
+        extractors::{auth::ProtectedAuth, path::Path, query::Query},
         state::AppState,
     };
 
@@ -55,10 +55,11 @@ pub mod get {
     )]
     pub async fn get_all(
         State(state): State<AppState>,
-        session: ProtectedAuthSession,
+        auth: ProtectedAuth,
         Query(params): Query<SearchParams>,
     ) -> Result<impl IntoResponse, AppError> {
-        session.require(Permission::RolesRead)?;
+        auth.require(Permission::RolesRead)?;
+        let _ = auth.require_session()?;
 
         let roles = state.roles.paginate(&params).await?;
 
@@ -91,10 +92,11 @@ pub mod get {
     )]
     pub async fn get_by_id(
         State(state): State<AppState>,
-        session: ProtectedAuthSession,
+        auth: ProtectedAuth,
         Path(role_id): Path<String>,
     ) -> Result<impl IntoResponse, AppError> {
-        session.require(Permission::RolesRead)?;
+        auth.require(Permission::RolesRead)?;
+        let _ = auth.require_session()?;
 
         let role = state
             .roles
@@ -124,8 +126,9 @@ pub mod get {
         ),
         tag = ROLES_TAG,
     )]
-    pub async fn permissions(session: ProtectedAuthSession) -> Result<impl IntoResponse, AppError> {
-        session.require(Permission::RolesRead)?;
+    pub async fn permissions(auth: ProtectedAuth) -> Result<impl IntoResponse, AppError> {
+        auth.require(Permission::RolesRead)?;
+        let _ = auth.require_session()?;
 
         let permissions: Vec<_> = Permission::iter()
             .map(|permission| PermissionGroup {
@@ -150,7 +153,7 @@ pub mod post {
     use crate::{
         api::roles::ROLES_TAG,
         error::AppError,
-        extractors::{auth::ProtectedAuthSession, input::Input},
+        extractors::{auth::ProtectedAuth, input::Input},
         state::AppState,
     };
 
@@ -189,10 +192,11 @@ pub mod post {
     )]
     pub async fn create(
         State(state): State<AppState>,
-        session: ProtectedAuthSession,
+        auth: ProtectedAuth,
         Input(input): Input<RoleCreateRequest>,
     ) -> Result<impl IntoResponse, AppError> {
-        session.require(Permission::RolesCreate)?;
+        auth.require(Permission::RolesCreate)?;
+        let _ = auth.require_session()?;
 
         let role = state
             .roles
@@ -214,7 +218,7 @@ pub mod patch {
     use crate::{
         api::roles::ROLES_TAG,
         error::AppError,
-        extractors::{auth::ProtectedAuthSession, input::Input, path::Path},
+        extractors::{auth::ProtectedAuth, input::Input, path::Path},
         state::AppState,
     };
 
@@ -252,11 +256,12 @@ pub mod patch {
     )]
     pub async fn update(
         State(state): State<AppState>,
-        session: ProtectedAuthSession,
+        auth: ProtectedAuth,
         Path(role_id): Path<String>,
         Input(input): Input<RoleUpdateRequest>,
     ) -> Result<impl IntoResponse, AppError> {
-        session.require(Permission::RolesUpdate)?;
+        auth.require(Permission::RolesUpdate)?;
+        let _ = auth.require_session()?;
 
         let role = state
             .roles
@@ -287,7 +292,7 @@ pub mod delete {
     use crate::{
         api::roles::ROLES_TAG,
         error::AppError,
-        extractors::{auth::ProtectedAuthSession, path::Path},
+        extractors::{auth::ProtectedAuth, path::Path},
         state::AppState,
     };
 
@@ -303,16 +308,16 @@ pub mod delete {
             (status = UNAUTHORIZED, body = ApiResponseError),
             (status = FORBIDDEN, body = ApiResponseError),
             (status = NOT_FOUND, body = ApiResponseError),
-            (status = INTERNAL_SERVER_ERROR, body = ApiResponseError),
         ),
         tag = ROLES_TAG,
     )]
     pub async fn delete(
         State(state): State<AppState>,
-        session: ProtectedAuthSession,
+        auth: ProtectedAuth,
         Path(role_id): Path<String>,
     ) -> Result<impl IntoResponse, AppError> {
-        session.require(Permission::RolesDelete)?;
+        auth.require(Permission::RolesDelete)?;
+        let _ = auth.require_session()?;
 
         let role = state
             .roles

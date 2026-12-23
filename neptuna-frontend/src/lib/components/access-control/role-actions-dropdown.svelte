@@ -69,6 +69,4 @@ const roleDeleteMutation = createRolesDelete(() => ({
 	onConfirm={() => roleDeleteMutation.mutate({ roleId: role.id })}
 	error={errorMessage}
 />
-{#if editDialogOpen}
-	<RoleEditDialog bind:open={editDialogOpen} {role} />
-{/if}
+<RoleEditDialog bind:open={editDialogOpen} {role} />

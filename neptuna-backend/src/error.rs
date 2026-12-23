@@ -8,7 +8,8 @@ use axum::{
 use data_encoding::HEXLOWER;
 use neptuna_api::error::{ApiResponseError, ApiValidationErrorField, ErrorResponse};
 use neptuna_core::{
-    auth::error::AuthError, organizations::error::OrganizationsError, roles::error::RolesError,
+    api_keys::error::ApiKeysError, auth::error::AuthError,
+    organizations::error::OrganizationsError, roles::error::RolesError,
 };
 use neptuna_utils::random::generate_random_secure_bytes;
 use thiserror::Error;
@@ -48,6 +49,9 @@ pub enum AppError {
 
     #[error(transparent)]
     Roles(#[from] RolesError),
+
+    #[error(transparent)]
+    ApiKeys(#[from] ApiKeysError),
 
     #[error(transparent)]
     Organizations(#[from] OrganizationsError),
@@ -148,6 +152,7 @@ impl ErrorResponse for AppError {
             AppError::Auth(error) => error.status(),
             AppError::Organizations(error) => error.status(),
             AppError::Roles(error) => error.status(),
+            AppError::ApiKeys(error) => error.status(),
         }
     }
 
@@ -165,6 +170,7 @@ impl ErrorResponse for AppError {
             AppError::Auth(error) => error.code(),
             AppError::Organizations(error) => error.code(),
             AppError::Roles(error) => error.code(),
+            AppError::ApiKeys(error) => error.code(),
         }
     }
 
@@ -182,6 +188,7 @@ impl ErrorResponse for AppError {
             AppError::Auth(error) => error.message(),
             AppError::Organizations(error) => error.message(),
             AppError::Roles(error) => error.message(),
+            AppError::ApiKeys(error) => error.message(),
         }
     }
 }

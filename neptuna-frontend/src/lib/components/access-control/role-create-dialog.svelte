@@ -12,10 +12,10 @@ import * as Dialog from '#lib/components/ui/dialog/index.ts';
 import * as Form from '#lib/components/ui/form/index.ts';
 import { queryClient } from '#lib/query.ts';
 import ErrorNotice from '../error-notice.svelte';
+import RolePermissionsPicker from '../permissions-picker.svelte';
 import { buttonVariants } from '../ui/button';
 import Button from '../ui/button/button.svelte';
 import Input from '../ui/input/input.svelte';
-import RolePermissionsPicker from './role-permissions-picker.svelte';
 
 let errorMessage = $state('');
 

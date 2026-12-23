@@ -8,9 +8,16 @@ name = "neptuna_utils"
 path = "src/lib.rs"
 
 [dependencies]
+# http
+axum = "0.8.9"
+
 # crypto
 data-encoding = "2.11.1"
 rand = "0.10.4"
+sha2 = "0.11.3"
+
+# validation
+validator = { version = "0.21.0", features = ["derive"] }
 
 # db
 toasty = { version = "0.11.0", features = ["postgresql", "jiff", "serde"] }

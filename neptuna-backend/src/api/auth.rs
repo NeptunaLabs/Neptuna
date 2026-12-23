@@ -21,8 +21,7 @@ pub mod get {
     use utoipa::ToSchema;
 
     use crate::{
-        api::auth::AUTH_TAG, error::AppError, extractors::auth::ProtectedAuthSession,
-        state::AppState,
+        api::auth::AUTH_TAG, error::AppError, extractors::auth::ProtectedAuth, state::AppState,
     };
 
     #[derive(Debug, Serialize, ToSchema)]
@@ -58,13 +57,15 @@ pub mod get {
         ),
         tag = AUTH_TAG
     )]
-    pub async fn me(session: ProtectedAuthSession) -> Result<impl IntoResponse, AppError> {
-        Ok(Json(session.user))
+    pub async fn me(auth: ProtectedAuth) -> Result<impl IntoResponse, AppError> {
+        let _ = auth.require_session()?;
+
+        Ok(Json(auth.user))
     }
 }
 
 pub mod post {
-    use axum::{Extension, Json, extract::State, http::StatusCode, response::IntoResponse};
+    use axum::{Json, extract::State, http::StatusCode, response::IntoResponse};
     use axum_extra::extract::CookieJar;
     use neptuna_api::{error::ApiResponseError, user::User};
     use neptuna_core::{
@@ -84,7 +85,7 @@ pub mod post {
         config::config::AppEnv,
         error::AppError,
         extractors::{
-            auth::{AuthSession, ProtectedAuthSession},
+            auth::{OptionalAuth, ProtectedAuth},
             input::Input,
         },
         state::AppState,
@@ -127,12 +128,10 @@ pub mod post {
     pub async fn sign_up(
         jar: CookieJar,
         State(state): State<AppState>,
-        Extension(session): Extension<AuthSession>,
+        auth: OptionalAuth,
         Input(input): Input<SignUpRequest>,
     ) -> Result<impl IntoResponse, AppError> {
-        if session.user.is_some() || session.session.is_some() {
-            return Err(AppError::BadRequest("User already logged in.".into()));
-        }
+        auth.require_anonymous()?;
 
         let password_salt = generate_random_secure_bytes(32);
         let password_hash = state
@@ -213,12 +212,10 @@ pub mod post {
     pub async fn sign_in(
         jar: CookieJar,
         State(state): State<AppState>,
-        Extension(session): Extension<AuthSession>,
+        auth: OptionalAuth,
         Input(input): Input<SignInRequest>,
     ) -> Result<impl IntoResponse, AppError> {
-        if session.user.is_some() || session.session.is_some() {
-            return Err(AppError::BadRequest("User already logged in.".into()));
-        }
+        auth.require_anonymous()?;
 
         let Some(user) = state.auth.users.get_by_email(&input.email).await? else {
             let _ = state
@@ -273,9 +270,11 @@ pub mod post {
     pub async fn sign_out(
         jar: CookieJar,
         State(state): State<AppState>,
-        session: ProtectedAuthSession,
+        auth: ProtectedAuth,
     ) -> Result<impl IntoResponse, AppError> {
-        state.auth.sessions.invalidate(&session.session.id).await?;
+        let session = auth.require_session()?;
+
+        state.auth.sessions.invalidate(&session.id).await?;
 
         let jar =
             set_blank_auth_session_token_cookie(jar, state.config.app_env == AppEnv::Production);

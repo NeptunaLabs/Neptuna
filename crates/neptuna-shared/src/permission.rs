@@ -35,6 +35,15 @@ pub enum Permission {
     #[serde(rename = "roles:delete")]
     RolesDelete,
 
+    #[serde(rename = "apikeys:read")]
+    ApiKeysRead,
+    #[serde(rename = "apikeys:create")]
+    ApiKeysCreate,
+    #[serde(rename = "apikeys:update")]
+    ApiKeysUpdate,
+    #[serde(rename = "apikeys:delete")]
+    ApiKeysDelete,
+
     #[serde(rename = "users:read")]
     UsersRead,
     #[serde(rename = "users:create")]
@@ -58,6 +67,11 @@ impl Permission {
             | Permission::RolesUpdate
             | Permission::RolesDelete => "Access control",
 
+            Permission::ApiKeysRead
+            | Permission::ApiKeysCreate
+            | Permission::ApiKeysUpdate
+            | Permission::ApiKeysDelete => "API",
+
             Permission::UsersRead
             | Permission::UsersCreate
             | Permission::UsersUpdate
@@ -76,6 +90,11 @@ impl Permission {
             Permission::RolesCreate => "Create roles",
             Permission::RolesUpdate => "Update roles",
             Permission::RolesDelete => "Delete roles",
+
+            Permission::ApiKeysRead => "View API keys",
+            Permission::ApiKeysCreate => "Create API keys",
+            Permission::ApiKeysUpdate => "Update API keys",
+            Permission::ApiKeysDelete => "Delete API keys",
 
             Permission::UsersRead => "View users",
             Permission::UsersCreate => "Create users",

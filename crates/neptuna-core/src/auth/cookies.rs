@@ -2,9 +2,8 @@ use axum_extra::extract::{
     CookieJar,
     cookie::{Cookie, SameSite},
 };
+use neptuna_utils::parse::format_auth_token;
 use time::{OffsetDateTime, error::ComponentRange};
-
-use crate::auth::crypto::{decode_session_secret, encode_session_secret};
 
 pub const AUTH_TOKEN_COOKIE_NAME: &str = "auth_token";
 
@@ -40,16 +39,4 @@ pub fn set_blank_auth_session_token_cookie(jar: CookieJar, secure: bool) -> Cook
         .build();
 
     jar.add(cookie)
-}
-
-pub fn format_auth_token(id: &str, secret: &[u8]) -> String {
-    format!("{}.{}", id, encode_session_secret(secret))
-}
-
-pub fn parse_auth_token(token: &str) -> Option<(&str, Vec<u8>)> {
-    let (session_id, secret) = token.split_once(".")?;
-
-    let secret = decode_session_secret(secret)?;
-
-    Some((session_id, secret))
 }

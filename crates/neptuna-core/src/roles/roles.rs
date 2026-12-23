@@ -4,6 +4,8 @@ use neptuna_shared::permission::Permission;
 use strum::IntoEnumIterator;
 use toasty::stmt::{List, Query};
 
+use crate::roles::error::RolesError;
+
 pub const OWNER_ROLE: &str = "owner";
 pub const ADMIN_ROLE: &str = "admin";
 pub const MEMBER_ROLE: &str = "member";
@@ -18,7 +20,7 @@ impl Roles {
         Self { db }
     }
 
-    pub async fn sync_system_roles(&self) -> Result<(), toasty::Error> {
+    pub async fn sync_system_roles(&self) -> Result<(), RolesError> {
         let mut db = self.db.clone();
 
         for (name, description, permissions) in [
@@ -74,7 +76,7 @@ impl Roles {
         name: String,
         description: Option<String>,
         permissions: Vec<Permission>,
-    ) -> Result<Role, toasty::Error> {
+    ) -> Result<Role, RolesError> {
         let role = toasty::create!(Role {
             name,
             description,
@@ -92,7 +94,7 @@ impl Roles {
         name: Option<String>,
         description: Option<String>,
         permissions: Option<Vec<Permission>>,
-    ) -> Result<Role, toasty::Error> {
+    ) -> Result<Role, RolesError> {
         let mut db = self.db.clone();
 
         let mut role = Role::filter_by_id(id).get(&mut db).await?;
@@ -116,21 +118,23 @@ impl Roles {
         Ok(role)
     }
 
-    pub async fn get_by_id(&self, id: &str) -> Result<Option<Role>, toasty::Error> {
+    pub async fn get_by_id(&self, id: &str) -> Result<Option<Role>, RolesError> {
         Role::filter_by_id(id)
             .first()
             .exec(&mut self.db.clone())
             .await
+            .map_err(RolesError::Database)
     }
 
-    pub async fn get_by_name(&self, name: &str) -> Result<Option<Role>, toasty::Error> {
+    pub async fn get_by_name(&self, name: &str) -> Result<Option<Role>, RolesError> {
         Role::filter_by_name(name)
             .first()
             .exec(&mut self.db.clone())
             .await
+            .map_err(RolesError::Database)
     }
 
-    pub async fn paginate(&self, params: &SearchParams) -> Result<Vec<Role>, toasty::Error> {
+    pub async fn paginate(&self, params: &SearchParams) -> Result<Vec<Role>, RolesError> {
         let query = Query::<List<Role>>::all();
 
         let query = params.search(query, Role::fields().name());
@@ -147,11 +151,17 @@ impl Roles {
         Ok(roles)
     }
 
-    pub async fn count(&self) -> Result<u64, toasty::Error> {
-        Role::all().count().exec(&mut self.db.clone()).await
+    pub async fn count(&self) -> Result<u64, RolesError> {
+        Role::all()
+            .count()
+            .exec(&mut self.db.clone())
+            .await
+            .map_err(RolesError::Database)
     }
 
-    pub async fn delete(&self, id: &str) -> Result<(), toasty::Error> {
-        Role::delete_by_id(&mut self.db.clone(), id).await
+    pub async fn delete(&self, id: &str) -> Result<(), RolesError> {
+        Role::delete_by_id(&mut self.db.clone(), id)
+            .await
+            .map_err(RolesError::Database)
     }
 }

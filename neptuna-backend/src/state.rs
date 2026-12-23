@@ -1,7 +1,8 @@
 use neptuna_core::{
+    api_keys::api_keys::ApiKeys,
     auth::{auth::Auth, error::AuthError},
     organizations::{error::OrganizationsError, organizations::Organizations},
-    roles::roles::Roles,
+    roles::{error::RolesError, roles::Roles},
     settings::settings::Settings,
 };
 use thiserror::Error;
@@ -14,7 +15,7 @@ pub enum StartupError {
     Database(toasty::Error),
 
     #[error("Could not create system roles")]
-    Roles(toasty::Error),
+    Roles(RolesError),
 
     #[error("Could not create default organization")]
     Organizations(#[from] OrganizationsError),
@@ -32,6 +33,7 @@ pub struct AppState {
     pub config: Config,
     pub auth: Auth,
     pub roles: Roles,
+    pub api_keys: ApiKeys,
     pub organizations: Organizations,
     pub settings: Settings,
 }
@@ -57,6 +59,8 @@ impl AppState {
             .await
             .map_err(StartupError::Roles)?;
 
+        let api_keys = ApiKeys::new(db.clone());
+
         let organizations = Organizations::new(db.clone());
 
         organizations.sync_default_organization().await?;
@@ -70,6 +74,7 @@ impl AppState {
             config,
             auth,
             roles,
+            api_keys,
             organizations,
             settings,
         })
