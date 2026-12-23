@@ -102,7 +102,7 @@ const apiKeyInvalidateMutation = createApiKeyInvalidate(() => ({
 {#if apiKeyTokenResetMutation.isSuccess}
 	<ApiKeySuccessDialog
 		bind:open={successDialogOpen}
-		apikey={apiKeyTokenResetMutation.data.data.token}
+		apiKey={apiKeyTokenResetMutation.data.data.token}
 		updated={true}
 	/>
 {/if}

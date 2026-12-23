@@ -162,6 +162,6 @@ let { open = $bindable(false) }: { open?: boolean } = $props();
 {#if apiKeyCreateMutation.isSuccess}
 	<ApiKeySuccessDialog
 		bind:open={apiKeySuccessDialogOpen}
-		apikey={apiKeyCreateMutation.data.data.token}
+		apiKey={apiKeyCreateMutation.data.data.token}
 	/>
 {/if}

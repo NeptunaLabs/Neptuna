@@ -6,7 +6,7 @@ import Button from '../ui/button/button.svelte';
 
 async function copyToClipboard() {
 	try {
-		await navigator.clipboard.writeText(apikey);
+		await navigator.clipboard.writeText(apiKey);
 
 		toast.success('API key copied to clipboard successfully');
 	} catch {
@@ -16,9 +16,9 @@ async function copyToClipboard() {
 
 let {
 	open = $bindable(false),
-	apikey,
+	apiKey,
 	updated,
-}: { open?: boolean; apikey: string; updated?: boolean } = $props();
+}: { open?: boolean; apiKey: string; updated?: boolean } = $props();
 </script>
 
 <Dialog.Root bind:open>
@@ -38,7 +38,7 @@ let {
 			class="flex items-center justify-between gap-3 rounded-md border bg-muted/50 px-3 py-2"
 		>
 			<code class="min-w-0 truncate font-mono text-sm">
-				{apikey}
+				{apiKey}
 			</code>
 			<Button onclick={() => copyToClipboard()} variant="ghost" size="icon-sm"
 				><CopyIcon /></Button
