@@ -178,14 +178,6 @@ impl ProtectedAuth {
     pub fn is_session(&self) -> bool {
         matches!(self.credentials, AuthCredentials::User { .. })
     }
-
-    pub fn ip(&self) -> Option<&str> {
-        self.ip.as_deref()
-    }
-
-    pub fn user_agent(&self) -> Option<&str> {
-        self.user_agent.as_deref()
-    }
 }
 
 impl<S> FromRequestParts<S> for ProtectedAuth
@@ -199,10 +191,14 @@ where
 
         let identity = auth.identity.ok_or(AuthError::InvalidSession)?;
 
-        let user_permissions = match &identity.user.role {
-            Some(role) => role.permissions.clone(),
-            None if identity.user.owner => Permission::owner(),
-            None => Permission::member(),
+        let user_permissions = if identity.user.owner {
+            Permission::owner()
+        } else {
+            identity
+                .user
+                .role
+                .as_ref()
+                .map_or_else(Permission::member, |role| role.permissions.clone())
         };
 
         let effective_permissions = match &identity.credentials {
