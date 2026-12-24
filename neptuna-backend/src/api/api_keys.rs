@@ -317,14 +317,6 @@ pub mod patch {
             ensure_permissions_allowed(requested_permissions.iter().cloned(), auth.permissions())?;
         }
 
-        let name = input.name.map(|name| name.trim().to_owned());
-
-        if name.as_ref().is_some_and(String::is_empty) {
-            return Err(AppError::Conflict(
-                "API key name cannot be empty".to_string(),
-            ));
-        }
-
         let permissions = input.permissions.map(|permissions| {
             let mut seen = HashSet::new();
 
@@ -344,7 +336,7 @@ pub mod patch {
             .api_keys
             .update(
                 &api_key_id,
-                name,
+                input.name,
                 input.description,
                 permissions,
                 expires_at,

@@ -284,12 +284,6 @@ pub mod patch {
             ensure_permissions_allowed(requested_permissions.iter().cloned(), auth.permissions())?;
         }
 
-        let name = input.name.map(|name| name.trim().to_owned());
-
-        if name.as_ref().is_some_and(String::is_empty) {
-            return Err(AppError::Conflict("Role name cannot be empty".to_string()));
-        }
-
         let permissions = input.permissions.map(|permissions| {
             let mut seen = HashSet::new();
 
@@ -301,7 +295,7 @@ pub mod patch {
 
         let role = state
             .roles
-            .update(&role.id, name, input.description, permissions)
+            .update(&role.id, input.name, input.description, permissions)
             .await?;
 
         Ok(Json(Role::from(role)))

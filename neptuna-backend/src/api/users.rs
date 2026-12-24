@@ -316,13 +316,16 @@ pub mod patch {
             None => None,
         };
 
-        let username = input.username.map(|value| value.trim().to_owned());
-        let email = input.email.map(|value| value.trim().to_owned());
-
         let user = state
             .auth
             .users
-            .update(&user.id, username, email, role_id, password_hash_salt)
+            .update(
+                &user.id,
+                input.username,
+                input.email,
+                role_id,
+                password_hash_salt,
+            )
             .await?;
 
         if password_changed {
