@@ -253,7 +253,7 @@ importers:
         version: 2.1.0(svelte@5.61.1)(sveltekit-superforms@3.1.0(@sveltejs/kit@3.7.0(@sveltejs/vite-plugin-svelte@7.4.0(svelte@5.61.1)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)))(svelte@5.61.1)(typescript@6.0.3)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)))(svelte@5.61.1)(typescript@6.0.3))
       layerchart:
         specifier: ^2.16.0
-        version: 2.16.0(svelte@5.61.1)
+        version: 2.17.1(svelte@5.61.1)
       mode-watcher:
         specifier: ^1.1.0
         version: 1.1.0(svelte@5.61.1)
@@ -1593,8 +1593,8 @@ packages:
     engines: {node: '>=6'}
     hasBin: true
 
-  layerchart@2.16.0:
-    resolution: {integrity: sha512-yMQrqWaZsvtoQzObgk6wCOsv6Me6zLF6xDcp/gCot01vdQ+oCkhJlS8X7A4Cy4EqjDY1tuJO1YA9ndluLIjNGw==}
+  layerchart@2.17.1:
+    resolution: {integrity: sha512-bBWjEJcTGdlUp5wje1kX/N/+bjRVdHWlSe2boVseqIKKOltAQ//x0SCgGB8K/qa2zLi9ZOkI8CbEHWi2gWXQAw==}
     peerDependencies:
       svelte: ^5.57.0
 
@@ -3220,7 +3220,7 @@ snapshots:
 
   json5@2.2.3: {}
 
-  layerchart@2.16.0(svelte@5.61.1):
+  layerchart@2.17.1(svelte@5.61.1):
     dependencies:
       '@dagrejs/dagre': 2.0.4
       '@layerstack/svelte-actions': 1.0.1-next.21
